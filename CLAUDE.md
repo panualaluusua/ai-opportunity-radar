@@ -1,9 +1,10 @@
-# AI Opportunity Radar – rules for Claude Code
+﻿# AI Opportunity Radar – rules for Claude Code
 
 Forge app for Atlassian Codegeist 2026, second submission (deadline 22 Dec 2026 22:00 Helsinki). It mines the
 organisation's Jira tickets for recurring kinds of work and turns them into **AI idea cards** in a Confluence
 **AI idea portfolio**, where they wait for a person to score them. Every card shows its evidence: volume, teams and
-links to example tickets. Category: Apps for Business Teams.
+links to example tickets. Category: Apps for Business Teams. Bonus: Rovo agents. Mining runs in the background (async events), cards get an
+automatic Evidence Score plus a human score, approved cards can produce a pilot brief (decisions: `specs/backlog.md`).
 
 **Continuing work? Start with `docs/next-steps.md`.** Idea and review questions: `discovery/ideakortti-ai-opportunity-radar.md`.
 What we learned building Fifteen Days (read before planning): `docs/lessons-from-fifteen-days.md`.

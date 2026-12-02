@@ -1,25 +1,51 @@
 # Slices and backlog
 
-Proposed 2 Dec 2026 from the Fifteen Days lessons (`docs/lessons-from-fifteen-days.md` §3: sample data first, decide
-the data/time model first, Rovo site on day 1). Scope locks after the spike (target 5 Dec).
+Revised 2 Dec 2026 after the external review (`discovery/review-2026-12-02.md`). Lessons applied: sample data first,
+data/time model first, Rovo site on day 1. Scope locks after the spike (target 4 Dec).
+
+## Decisions from the review (2 Dec 2026)
+- **Bonus: Rovo agents** (`rovo:agent` + focused actions). No Teamwork Graph (admin role, preview, graph enrichment
+  not instant on a judge's fresh site). No MCP unless it carries over from Fifteen Days in about an hour.
+- **Mining runs in the background** (Forge async events / queue), never in a synchronous Rovo action or resolver call.
+  Results (clusters, cards) are stored in Forge Storage; the agent and the UI only read them (the agent may start a run).
+- **Automatic Evidence Score (0–100)** on every card: volume (count and share), fit (clarity of repetition and
+  solution type), cross-silo reach (number of projects/teams). The person adds strategic fit / risk (1–5) and moves
+  the status `Proposed` → `Approved for pilot` / `Rejected`.
+- **Close the loop:** an approved card gets "Create pilot brief": a Confluence page with goal, scope, data needed and
+  a draft of instructions for a Rovo agent.
+- **Design:** the portfolio is the app's own UI (cards/matrix, volume and team badges, evidence links, scoring,
+  "Publish approved cards to Confluence"), not just a Confluence page writer.
+- **Aha moment:** a cross-functional finding (tickets bouncing between HR and IT, or Product and Finance).
+- **Framing:** "Triage agents handle one ticket faster. AI Opportunity Radar looks across 500 tickets and tells
+  leadership which work should be automated entirely." Business teams (HR, finance, procurement, support).
+
+## Slices
 
 | # | Slice | Forge pieces | Planned |
 |---|---|---|---|
-| 0 | **Spike (1 day):** clustering approach inside Forge (deterministic text similarity vs. Forge LLM vs. Rovo-only); Jira search volume vs. 25 s limit (paging, step-wise); Teamwork Graph curated queries (go/no-go for the bonus); register app, deploy hello-world to the Rovo demo site | `forge register`, resolver, `requestJira` | 3 Dec |
-| 1 | **Sample data:** synthetic ticket set (300–500, 3–4 business projects, 8–12 planted patterns + noise), dates in fields/worklogs; "Set up sample data" in the Workbench, step-wise, idempotent, review before write | Custom UI, Jira REST asUser, Storage | 4–5 Dec |
-| 2 | **Mine:** read tickets from chosen projects step-wise, normalise text, group into recurring kinds of work, count volume/teams/period, pick example tickets | resolver, Storage | 6–9 Dec |
-| 3 | **Idea cards:** card per group (title, description, volume, teams, examples with links, suggested solution type and level), status "waiting for scoring"; person scores/approves; approved cards written to a Confluence portfolio page | Confluence REST asUser, Storage, audit | 10–12 Dec |
-| 4 | **Workbench UI:** portfolio first (cards with evidence), drill-down to tickets, approve/score | Custom UI | 12–14 Dec |
-| 5 | **Rovo agent + bonus:** agent explains cards and answers "where should we use AI first?"; actions reusable as tools; bonus module (Teamwork Graph or `rovo:agent`) per spike | `rovo:agent`, `action`, TWG/`rovo:mcp` | 15–17 Dec |
-| 6 | **Video, install-link test on an empty site, submission** | reuse `video/`, `INSTALL.md` | 18–21 Dec |
+| 0 | **Spike (1 day):** register app; hello-world on the Rovo demo site; async event consumer with long timeout writing to Storage; Jira search paging vs. limits; clustering engine (see open decision); **verify** the review's limits (Rovo action ~55 s / 5 MB, async event timeout up to 900 s) on developer.atlassian.com and record the date | `forge register`, `consumer`/queue, Storage | 3 Dec |
+| 1 | **Sample data:** ~300–350 synthetic tickets in 4 projects (IT support, HR, Finance, Procurement), 8–12 planted patterns incl. 2 cross-functional ones, noise; dates in fields/worklogs; "Set up sample data" step-wise, idempotent, review before write | Custom UI, Jira REST asUser | 4–5 Dec |
+| 2 | **Mine (background):** fetch tickets in pages, stage 1 summarise each ticket to a structured intent/action, stage 2 group + synthesise cards; progress in UI | async events, Storage | 6–8 Dec |
+| 3 | **Cards + Evidence Score + human layer:** score 0–100 with its three factors shown; strategic fit/risk 1–5; status flow; audit | core + Storage | 9–10 Dec |
+| 4 | **Portfolio UI:** cards/matrix, badges, evidence drill-down, cross-silo view, "Publish approved cards to Confluence" | Custom UI (Confluence or Jira global page) | 11–12 Dec |
+| 5 | **Rovo agent:** 2–3 actions (explain a card's score, summarise its example tickets' exceptions, create pilot brief after approval) | `rovo:agent`, `action` (CREATE for the brief) | 13 Dec |
+| 6 | **Validation** on a public dataset (2–3 h, outside the app) | scripts | 14 Dec |
+| 7 | **Clean install test on a fresh site, README/INSTALL, video, submission** | `video/`, `INSTALL.md` | 15–21 Dec |
 
 ## Open decisions (spike)
-- Clustering engine (see slice 0). Constraint: no external LLM APIs.
-- Bonus: Teamwork Graph (fits "who does what across teams") or Rovo agents.
-- Card scoring in MVP: none ("waiting for scoring") vs. a light volume × solution-type hint.
+- **Clustering engine under "no external LLM APIs":** the review assumes LLM summarising/grouping in the background,
+  but a background job cannot call the Rovo agent. Options: (a) Forge LLM (optional, billed, allowed by the rules);
+  (b) deterministic text similarity in code; (c) hybrid: deterministic grouping + Rovo explains on demand. Decide in
+  the spike with a quality check on the sample set.
+- Global page host: Confluence or Jira.
 - App name.
 
+## Before starting (review checklist)
+- [ ] Fifteen Days judge-readiness audit (1 day max). Already done 2 Dec: clean install via link on an empty Free
+      site, sample data, evidence, draft; received-on fix deployed. Left: outsider test of the video, Rovo eval not
+      possible on a Free site (passed on the demo site).
+
 ## Backlog (not now)
-- Time-based process mining (cycle time, waiting time, hand-offs from changelog) on real customer data.
-- Validation on public datasets (Public Jira Dataset, BPI Challenge 2014) outside the app; quote results in the video.
+- Teamwork Graph integration; MCP server.
+- Time-based process mining (cycle/waiting time, hand-offs from changelog) on real customer data.
 - Jira epic per approved idea.

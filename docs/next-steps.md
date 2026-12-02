@@ -1,4 +1,4 @@
-# Where we are and what is next
+﻿# Where we are and what is next
 
 Updated 2 Dec 2026. Read this first in a new session. Deadline: **Tue 22 Dec 2026 22:00 Helsinki** (Devpost).
 
@@ -11,7 +11,7 @@ Updated 2 Dec 2026. Read this first in a new session. Deadline: **Tue 22 Dec 202
 - Idea card is waiting for an external agent review (questions in its §9).
 
 ## To do, in order
-1. Panu: get the external review of `discovery/ideakortti-ai-opportunity-radar.md`; decide go / no-go.
+1. ~~External review~~ done 2 Dec (`discovery/review-2026-12-02.md`); decisions applied to `specs/backlog.md`. Panu: go / no-go.
 2. Slice 0 spike (see `specs/backlog.md`): `cd app; npx forge register` (Panu's Developer Space), hello-world deploy to
    `one-atlas-qtdv`, clustering approach, Jira volume vs. 25 s, Teamwork Graph go/no-go. Write `specs/00-spike/plan.md`
    with findings and the date checked.

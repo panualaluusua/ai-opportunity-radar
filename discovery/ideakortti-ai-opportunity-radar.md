@@ -1,7 +1,9 @@
-# Ideakortti arvioitavaksi: AI Opportunity Radar (työnimi)
+﻿# Ideakortti arvioitavaksi: AI Opportunity Radar (työnimi)
 
 Laadittu 2.12.2026 Codegeist 2026 -hackathonin toiseksi lähetykseksi. Ensimmäinen lähetys *Fifteen Days* (FDA-tarkastusvastaus,
 Specialized Industries, MCP-bonus) on jo lähetetty. Tämä dokumentti on itsenäinen: arvioija ei tarvitse muuta kontekstia.
+
+> **Päivitetty 2.12.2026 ulkoisen arvion jälkeen** (`review-2026-12-02.md`): bonus Rovo agents (ei Teamwork Graph, ei MCP), louhinta taustalla Forge async events -jonossa, automaattinen Evidence Score 0–100 + ihmisen arvio, "Create pilot brief" hyväksytylle kortille, oma portfolio-UI, poikkitoiminnallinen löydös demon aha-hetkenä. Ajantasainen suunnitelma: `../specs/backlog.md`.
 
 ## 1. Idea yhdellä lauseella
 
@@ -48,6 +50,9 @@ volyymi, mukana olevat tiimit ja linkit esimerkkitiketteihin.
 | **ServiceNow AI Agent Advisor** (+ edeltäjä Automation Discovery) | Louhii ServiceNow-incidentit ja tunnistaa toistuvat automaatiokohteet AI-agenteille; edeltäjä pisteytti 180+ automaatioaikeen taksonomiaa vasten, arvioi deflektiot ja aikasäästöt. Vaatii 500+ suljettua tikettiä ja Now Assist -lisenssin. | **Lähin vastine, mutta vain ServiceNow ja IT-palvelu.** Atlassianilla ei vastaavaa. |
 | Marketplace: Process Advisor / AI Process Optimizer, AI Workflow Intelligence for Jira | Process mining Jira-historiasta, pullonkaulat, automaatiosääntöehdotukset | Optimoi työnkulkua ja Jira Automation -sääntöjä, ei AI-käyttötapausportfoliota |
 | Atlassian JSM AI | Suggested Playbooks, Suggested Topics (tietopohjan aukot), pyyntötyyppiehdotukset | Yksittäisten tikettien/jonojen taso, ei organisaatiotason ideaportfoliota |
+| **Jira Product Discovery** (+ AI insights) | Kerää palautteet ja tiketit, tiivistää teemoja AI:lla, pisteytetty mahdollisuusportfolio (impact vs. effort) | Tuotepäälliköille: mitä ominaisuutta rakennetaan asiakkaille. Ei louhi sisäisiä operatiivisia projekteja eikä luokittele toteutusmallin mukaan |
+| **UiPath Automation Hub** + task/process mining, **Microsoft Process Advisor** | Louhii toistuvaa työtä, syöttää kandidaatit automaatioportfolioon ROI-pisteytettäväksi | Raskas ulkoinen RPA-alusta ja työpöytäagentit vs. nollakonfiguraation Atlassian-natiivi appi olemassa olevan Jira-datan päällä |
+| JSM virtual service agent: topic/intent discovery | Yhden palvelupisteen deflektio ja tietopohja | Me katamme myös ei-JSM-liiketoimintaprojektit ja tiimirajat ylittävät siirrot |
 | Codegeist 2026 -työt | Paljon tiketti-triage-agentteja (Context Triage, Jira Triage Agent, Gatekeeper); 2025 CrewSync (tuplatiketit) | Triage, ei discovery |
 
 **Saturaatioarvio:** ydinmekaniikka (tikettianalyysi) noin 6/10; kulma "AI-ideaportfolio Atlassianille" vapaa.
