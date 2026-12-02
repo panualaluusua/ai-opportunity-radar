@@ -1,4 +1,96 @@
 modules:
+  rovo:agent:
+    - key: radar-agent
+      name: AI Opportunity Radar
+      description: Explains AI idea cards mined from your Jira tickets, summarises their tickets and creates pilot briefs for approved cards.
+      prompt: resource:prompts;agent.md
+      conversationStarters:
+        - What should we automate first?
+        - Why does the invoice card score so high?
+        - What exceptions show up in the new starter tickets?
+        - Create a pilot brief for the top approved card
+      actions:
+        - list-idea-cards
+        - explain-card-score
+        - summarise-card-tickets
+        - start-mining
+        - create-pilot-brief
+  action:
+    - key: list-idea-cards
+      name: List idea cards
+      function: listCardsAction
+      actionVerb: GET
+      description: >-
+        Lists the AI idea cards from the latest mining run, best Evidence Score first, with ticket counts, handling
+        projects, suggested solution type, status and whether the card is cross-functional.
+      inputs:
+        status:
+          title: Status
+          type: string
+          required: false
+          description: Only cards with this status (proposed, approved or rejected). Leave empty for all.
+    - key: explain-card-score
+      name: Explain card score
+      function: explainCardAction
+      actionVerb: GET
+      description: >-
+        Explains one idea card: its Evidence Score factors (volume, fit, cross-silo reach), why its tickets were grouped,
+        period, logged effort, requesting teams, people's scores and example tickets with links.
+      inputs:
+        card:
+          title: Card
+          type: string
+          required: true
+          description: The card id, or a few words of its title or typical request, for example "invoice purchase order".
+    - key: summarise-card-tickets
+      name: Summarise card tickets
+      function: cardTicketsAction
+      actionVerb: GET
+      description: >-
+        Returns the text of a sample of one card's tickets (as the user can see them) so the agent can summarise the
+        common request, exceptions and hand-offs between teams, citing ticket keys.
+      inputs:
+        card:
+          title: Card
+          type: string
+          required: true
+          description: The card id, or a few words of its title or typical request.
+        limit:
+          title: Number of tickets
+          type: integer
+          required: false
+          description: How many tickets to read, 3 to 12. Default 8.
+    - key: start-mining
+      name: Start mining
+      function: startMiningAction
+      actionVerb: TRIGGER
+      description: >-
+        Starts a background mining run that reads the tickets of the given Jira projects and rebuilds the idea cards.
+        People's scores and decisions carry over to matching cards.
+      inputs:
+        projects:
+          title: Jira projects
+          type: string
+          required: false
+          description: Comma-separated Jira project keys, for example ITS,PPL,FIN,PROC. Leave empty to reuse the last run's projects.
+    - key: create-pilot-brief
+      name: Create pilot brief
+      function: pilotBriefAction
+      actionVerb: CREATE
+      description: >-
+        Creates a Confluence pilot brief page (goal, scope, evidence, data needed, success measures, risks, draft Rovo
+        agent instructions) for an idea card that a person has approved. Creates nothing for unapproved cards.
+      inputs:
+        card:
+          title: Card
+          type: string
+          required: true
+          description: The card id, or a few words of its title.
+        spaceId:
+          title: Confluence space id
+          type: string
+          required: false
+          description: Numeric id of the space for the page. Leave empty to use the space the portfolio was published to.
   jira:globalPage:
     - key: radar-portfolio
       title: AI Opportunity Radar
@@ -15,10 +107,30 @@ modules:
     - key: miningConsumer
       handler: index.miningConsumer
       timeoutSeconds: 900
+    - key: listCardsAction
+      handler: index.listCardsAction
+    - key: explainCardAction
+      handler: index.explainCardAction
+    - key: cardTicketsAction
+      handler: index.cardTicketsAction
+    - key: startMiningAction
+      handler: index.startMiningAction
+    - key: pilotBriefAction
+      handler: index.pilotBriefAction
 resources:
   - key: portfolio
     path: static/workbench/build
+  - key: prompts
+    path: prompts
 app:
+  rovo:
+    tag: radar
+    description: Mine Jira tickets for recurring work and turn it into scored AI idea cards with evidence and pilot briefs
+    keywords:
+      - ai-opportunities
+      - automation-discovery
+      - idea-portfolio
+      - business-teams
   runtime:
     name: nodejs22.x
     memoryMB: 512
@@ -31,4 +143,10 @@ app:
 permissions:
   scopes:
     - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - manage:jira-project
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
     - storage:app

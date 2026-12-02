@@ -177,15 +177,25 @@ export function buildCard(
   const withEffort = tickets.filter((t) => t.effortMinutes !== null && t.effortMinutes > 0);
   const minutes = withEffort.reduce((a, t) => a + (t.effortMinutes ?? 0), 0);
   const coh = cohesion(group, vecs);
-  const typical = byKey.get(central[0].id)!.summary.replace(/\s*\([^)]*\)\s*$/, '');
-  // Examples: most typical first, at least one from each project so a cross-functional card shows both sides.
+  const typical = byKey.get(central[0].id)!.summary.replace(/(\s*\([^)]*\))+\s*$/, '');
+  // Examples: typical tickets, taking turns between projects (a cross-functional card shows both sides) and
+  // preferring differently worded requests so the five examples are not near-copies of each other.
+  const base = (id: string) => byKey.get(id)!.summary.replace(/(\s*\([^)]*\))+\s*$/, '').toLowerCase();
   const examples: string[] = [];
-  for (const p of projects) {
-    const first = central.find((c) => byKey.get(c.id)!.projectKey === p.key);
-    if (first) examples.push(first.id);
+  const queues = projects.map((p) => central.filter((c) => byKey.get(c.id)!.projectKey === p.key).map((c) => c.id));
+  for (const distinct of [true, false]) {
+    for (let round = 0; examples.length < 5 && round < group.length; round++) {
+      let added = false;
+      for (const q of queues) {
+        const next = q.find((id) => !examples.includes(id) && (!distinct || !examples.some((e) => base(e) === base(id))));
+        if (next && examples.length < 5) {
+          examples.push(next);
+          added = true;
+        }
+      }
+      if (!added) break;
+    }
   }
-  for (const c of central) if (examples.length < 5 && !examples.includes(c.id)) examples.push(c.id);
-  examples.sort((a, b) => central.findIndex((c) => c.id === a) - central.findIndex((c) => c.id === b));
   const perMonth = group.length / months;
   return {
     id: `card-${k.id}-${central[0].id}`,
