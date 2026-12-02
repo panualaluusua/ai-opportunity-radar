@@ -353,7 +353,7 @@ function CardGrid({ cards, selected, onSelect }: { cards: IdeaCard[]; selected: 
             <div className="badges">
               <span className="tag">{c.volume.tickets} tickets</span>
               <span className="tag">{c.volume.perMonth}/month</span>
-              {c.crossFunctional && <span className="tag cross">Cross-functional</span>}
+              {c.crossFunctional && <span className="tag xfn">Cross-functional</span>}
               <span className="tag sol">{c.solution.label}</span>
               <span className="tag">{c.level.label} level</span>
             </div>

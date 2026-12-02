@@ -122,7 +122,7 @@ details summary { cursor: pointer; color: var(--muted); margin: 8px 0; }
 .kind { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
 .badges { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .badges .tag { margin: 0; }
-.tag.cross { background: var(--accent-bg); color: var(--accent-text); }
+.tag.xfn { background: var(--accent-bg); color: var(--accent-text); }
 .tag.sol { background: var(--info-bg); }
 .state { font-size: 12px; font-weight: 600; color: var(--muted); }
 .state.approved { color: var(--ok); }
