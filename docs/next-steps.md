@@ -43,4 +43,4 @@ Checks run: `npm test` 42/42, `npm run typecheck` clean, UI `tsc` + `vite build`
 |---|---|
 | Demo script, Devpost texts, submission checklist, privacy policy, INSTALL.md | `reference/fifteen-days/docs/*`, `INSTALL.md` |
 | Recording + edit | `video/` (README, `lib.mjs`, `templates/`) |
-| Screenshot script (system Chrome via Playwright from `codegeist-2026/video/node_modules`) | see git history of this file, 3 Dec |
+| Screenshot script (system Chrome via Playwright from `codegeist-2026/video/node_modules`) | `scripts/screenshots.cjs` |
