@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { invoke, router } from '@forge/bridge';
 import type { IdeaCard } from '../../../src/core/card';
 import type { CardIndex, MiningRun } from '../../../src/service/miningService';
-import { cardTitle, QUADRANT_LABEL, quadrant, type Quadrant } from '../../../src/core/portfolio';
+import { cardTitle, QUADRANT_LABEL, quadrant } from '../../../src/core/portfolio';
+import { OpportunityMatrix, SiloPath } from './OpportunityMatrix';
 
 type Outcome<T> = { ok: true; value: T } | { ok: false; error: string };
 type Portfolio = { index: CardIndex | null; cards: IdeaCard[]; run: MiningRun | null };
-type View = 'cards' | 'matrix' | 'publish';
+type View = 'opportunity' | 'cards' | 'publish';
 
 // invoke() may wrap the body as { body, metadata }; unwrap either form.
 async function call<T>(fn: string, payload?: Record<string, unknown>): Promise<T> {
@@ -31,7 +32,7 @@ const pct = (x: number) => `${Math.round(x * 100)} %`;
 
 export function App() {
   const [data, setData] = useState<Portfolio | null>(null);
-  const [view, setView] = useState<View>('cards');
+  const [view, setView] = useState<View>('opportunity');
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -98,23 +99,30 @@ export function App() {
       {!empty && data.index && (
         <>
           <Summary index={data.index} cards={data.cards} />
-          <CrossSilo cards={data.cards} onOpen={(id) => (setSelected(id), setView('cards'))} />
+          <CrossSilo cards={data.cards} onOpen={(id) => setSelected(id)} />
           <nav className="tabs" role="tablist">
-            {(['cards', 'matrix', 'publish'] as View[]).map((v) => (
+            {(['opportunity', 'cards', 'publish'] as View[]).map((v) => (
               <button key={v} role="tab" aria-selected={view === v} className={view === v ? 'tab on' : 'tab'} onClick={() => setView(v)}>
-                {v === 'cards' ? `Idea cards (${data.cards.length})` : v === 'matrix' ? 'Portfolio matrix' : `Publish (${data.cards.filter((c) => c.human.status === 'approved').length} approved)`}
+                {v === 'opportunity' ? 'Opportunity matrix' : v === 'cards' ? `Idea cards (${data.cards.length})` : `Publish executive summary (${data.cards.filter((c) => c.human.status === 'approved').length} approved)`}
               </button>
             ))}
             <span className="spacer" />
             <button className="link small" onClick={() => setShowSample(true)}>Sample data…</button>
           </nav>
-          {view === 'cards' && (
-            <div className={card ? 'split' : ''}>
-              <CardGrid cards={data.cards} selected={selected} onSelect={setSelected} />
-              {card && <CardDetail key={card.id} card={card} onChange={updateCard} onClose={() => setSelected(null)} onError={setError} onNotice={setNotice} />}
+          {(view === 'cards' || view === 'opportunity') && (
+            <div className={card && view === 'cards' ? 'split' : ''}>
+              {view === 'opportunity' ? (
+                <OpportunityMatrix cards={data.cards} selected={selected} onSelect={setSelected} />
+              ) : (
+                <CardGrid cards={data.cards} selected={selected} onSelect={setSelected} />
+              )}
+              {card && (
+                <div className={view === 'opportunity' ? 'drawer' : ''}>
+                  <CardDetail key={card.id} card={card} onChange={updateCard} onClose={() => setSelected(null)} onError={setError} onNotice={setNotice} />
+                </div>
+              )}
             </div>
           )}
-          {view === 'matrix' && <Matrix cards={data.cards} onOpen={(id) => (setSelected(id), setView('cards'))} />}
           {view === 'publish' && <Publish cards={data.cards} onError={setError} onNotice={setNotice} onPublished={load} />}
         </>
       )}
@@ -304,12 +312,14 @@ function CrossSilo({ cards, onOpen }: { cards: IdeaCard[]; onOpen: (id: string) 
   return (
     <section className="cross" aria-label="Cross-functional findings">
       <h3>Work bouncing between teams</h3>
-      {cross.map((c) => (
+      {[...cross].sort((a, b) => b.projects.length - a.projects.length || b.flow.handoffs - a.flow.handoffs).map((c) => (
         <button key={c.id} className="cross-item" onClick={() => onOpen(c.id)}>
-          <span className="flow">{c.projects.map((p) => p.name).join(' ⇄ ')}</span>
+          <SiloPath card={c} />
           <span>
-            <strong>{c.volume.tickets} tickets</strong> like “{c.typicalRequest}” are handled in {c.projects.length} teams
-            {c.effort ? `, ${c.effort.hoursPerMonth} h logged a month` : ''}.
+            <strong>{c.volume.tickets} tickets</strong> like “{c.typicalRequest}” pass through {c.projects.length} teams
+            {c.flow.chains ? ` (${c.flow.chains} cases, ${c.flow.handoffs} linked hand-offs)` : ''}
+            {c.flow.reworkTickets ? <>; <strong className="rework-text">{Math.round(c.flow.reworkShare * 100)} % were reopened</strong></> : ''}
+            {c.effort ? `; ${c.effort.hoursPerMonth} h logged a month` : ''}.
           </span>
         </button>
       ))}
@@ -353,11 +363,12 @@ function CardGrid({ cards, selected, onSelect }: { cards: IdeaCard[]; selected: 
             <div className="badges">
               <span className="tag">{c.volume.tickets} tickets</span>
               <span className="tag">{c.volume.perMonth}/month</span>
-              {c.crossFunctional && <span className="tag xfn">Cross-functional</span>}
+              {c.crossFunctional && <span className="tag xfn">{c.projects.length} teams</span>}
+              {c.flow.reworkTickets > 0 && <span className="tag rework">{Math.round(c.flow.reworkShare * 100)} % reopened</span>}
               <span className="tag sol">{c.solution.label}</span>
               <span className="tag">{c.level.label} level</span>
             </div>
-            <div className="small muted">{c.projects.map((p) => `${p.key} ${p.tickets}`).join(' · ')} · {c.requestingTeams.length} requesting teams</div>
+            {c.crossFunctional ? <SiloPath card={c} /> : <div className="small muted">{c.projects.map((p) => `${p.key} ${p.tickets}`).join(' · ')} · {c.requestingTeams.length} requesting teams</div>}
             <div className={`state ${c.human.status}`}>{c.human.status === 'proposed' ? QUADRANT_LABEL[quadrant(c)] : STATUS_LABEL[c.human.status]}</div>
           </button>
         ))}
@@ -451,6 +462,15 @@ function CardDetail({ card, onChange, onClose, onError, onNotice }: {
       <ul className="plain facts">
         <li><strong>{card.volume.tickets} tickets</strong> ({pct(card.volume.share)} of those read), {card.volume.first} → {card.volume.last}, about {card.volume.perMonth} a month</li>
         <li>Handled in: {card.projects.map((p) => `${p.name} (${p.tickets})`).join(', ')}</li>
+        {card.flow.chains > 0 && (
+          <li>
+            <strong>{card.flow.chains} cases</strong> handed between teams ({card.flow.handoffs} linked hand-offs), usually <SiloPath card={card} />
+          </li>
+        )}
+        {card.flow.reworkTickets > 0 && (
+          <li><strong className="rework-text">{card.flow.reworkTickets} of {card.volume.tickets} tickets ({Math.round(card.flow.reworkShare * 100)} %) were reopened</strong> after being closed (rework, from Jira status history)</li>
+        )}
+        <li>Automation potential {card.automationPotential}/100</li>
         <li>Requested by {card.requestingTeams.length} teams: {card.requestingTeams.slice(0, 5).map((t) => `${t.name} ${t.tickets}`).join(', ')}{card.requestingTeams.length > 5 ? ', …' : ''}</li>
         <li>{card.effort ? `${card.effort.hoursPerMonth} h a month of logged handling time (${card.effort.ticketsWithEffort} of ${card.volume.tickets} tickets have time logged)` : 'No handling time logged'}</li>
         <li>Grouped because most tickets share: {card.core.map((x) => `“${x.term}” ${pct(x.share)}`).join(', ')}</li>
@@ -465,7 +485,7 @@ function CardDetail({ card, onChange, onClose, onError, onNotice }: {
       <h3>Suggested solution: {card.solution.label}</h3>
       <p className="small">{card.solution.reason} <span className="muted">{card.solution.description}</span></p>
 
-      <h3>People’s assessment</h3>
+      <h3>People’s assessment {quadrant(card) !== 'unscored' && <span className="tag">{QUADRANT_LABEL[quadrant(card)]}</span>}</h3>
       {locked && <p className="small muted">{STATUS_LABEL[card.human.status]} on {card.human.decidedAt?.slice(0, 10)}. Move it back to Proposed to change the scores.</p>}
       <Scale label="Strategic fit" value={card.human.strategicFit} disabled={busy || locked} low="no link to our goals" high="core to our goals" onPick={(n) => act('score', { strategicFit: n })} />
       <Scale label="Risk" value={card.human.risk} disabled={busy || locked} low="low" high="high (money, personal data, safety)" onPick={(n) => act('score', { risk: n })} />
@@ -505,45 +525,6 @@ function CardDetail({ card, onChange, onClose, onError, onNotice }: {
   );
 }
 
-function Matrix({ cards, onOpen }: { cards: IdeaCard[]; onOpen: (id: string) => void }) {
-  const cells: Quadrant[] = ['strategic-bet', 'quick-win', 'not-now', 'nice-to-have'];
-  const unscored = cards.filter((c) => quadrant(c) === 'unscored' && c.human.status !== 'rejected');
-  const hint: Record<string, string> = {
-    'quick-win': 'Strong evidence, people want it',
-    'strategic-bet': 'People want it, thinner evidence',
-    'nice-to-have': 'Strong evidence, lower priority or higher risk',
-    'not-now': 'Thin evidence and lower priority',
-  };
-  return (
-    <section>
-      <p className="muted small">Horizontal: Evidence Score from the tickets (70 or more is strong). Vertical: strategic fit minus risk, scored by people.</p>
-      <div className="matrix">
-        {cells.map((q) => (
-          <div key={q} className={`cell ${q}`}>
-            <h4>{QUADRANT_LABEL[q]}</h4>
-            <div className="small muted">{hint[q]}</div>
-            {cards.filter((c) => quadrant(c) === q && c.human.status !== 'rejected').map((c) => (
-              <button key={c.id} className="pill" onClick={() => onOpen(c.id)}>
-                <Score value={c.evidence.score} /> {cardTitle(c)}
-              </button>
-            ))}
-          </div>
-        ))}
-      </div>
-      {!!unscored.length && (
-        <>
-          <h3>Waiting for scoring ({unscored.length})</h3>
-          <div className="row">
-            {unscored.map((c) => (
-              <button key={c.id} className="pill" onClick={() => onOpen(c.id)}><Score value={c.evidence.score} /> {c.typicalRequest}</button>
-            ))}
-          </div>
-        </>
-      )}
-    </section>
-  );
-}
-
 function Publish({ cards, onError, onNotice, onPublished }: { cards: IdeaCard[]; onError: (e: string) => void; onNotice: (n: string) => void; onPublished: () => void }) {
   const approved = useMemo(() => cards.filter((c) => c.human.status === 'approved'), [cards]);
   const [spaces, setSpaces] = useState<Array<{ id: string; key: string; name: string }> | null>(null);
@@ -563,13 +544,13 @@ function Publish({ cards, onError, onNotice, onPublished }: { cards: IdeaCard[];
     setBusy(false);
     setConfirm(false);
     if (!r.ok) return onError(r.error);
-    onNotice(`${r.value.created ? 'Created' : 'Updated'} the "AI idea portfolio" page with ${r.value.approved} approved card(s).`);
+    onNotice(`${r.value.created ? 'Created' : 'Updated'} the executive summary page with ${r.value.approved} approved card(s).`);
     onPublished();
   }
   return (
     <section className="card">
-      <h2>Publish approved cards to Confluence</h2>
-      <p>The page "AI idea portfolio" gets every approved card in full (evidence, scores, ticket links) and a table of the other cards. Publishing again updates the same page.</p>
+      <h2>Publish executive summary to Confluence</h2>
+      <p>An export for leadership: the page "AI idea portfolio – executive summary" gets the approved cards only (evidence, team path, rework, people’s scores, ticket links). Working on the portfolio stays here. Publishing again updates the same page.</p>
       {!approved.length ? (
         <div className="banner warn">No approved cards yet. Score a card’s strategic fit and risk, then approve it.</div>
       ) : (
@@ -586,7 +567,7 @@ function Publish({ cards, onError, onNotice, onPublished }: { cards: IdeaCard[];
       </div>
       {confirm && (
         <div className="confirm">
-          <p><strong>Write to Confluence as you?</strong> {approved.length} approved card(s) go to "AI idea portfolio" in {spaces?.find((s) => s.id === space)?.name}.</p>
+          <p><strong>Write to Confluence as you?</strong> {approved.length} approved card(s) go to "AI idea portfolio – executive summary" in {spaces?.find((s) => s.id === space)?.name}.</p>
           <div className="row">
             <button className="primary" disabled={busy} onClick={publish}>Publish</button>
             <button onClick={() => setConfirm(false)}>Cancel</button>

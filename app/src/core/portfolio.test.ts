@@ -61,7 +61,8 @@ describe('pages', () => {
     const body = portfolioPageBody(cards, { runId: 'run-1', minedAt: AT, ticketsRead: 302, projects: ['ITS', 'PPL'], publishedAt: AT });
     expect(body).toContain('Approved for pilot (1)');
     for (const e of cards[0].examples) expect(body).toContain(`href="${e.url}"`);
-    expect(body).toContain('Other cards');
+    expect(body).toContain('other card(s) are still being scored');
+    expect(body).toContain('<th>Teams</th>');
     expect(body).not.toMatch(/P\d+-[a-z]/);
     expect(body).not.toMatch(/<script/i);
   });
@@ -73,6 +74,19 @@ describe('pages', () => {
     expect(body).toContain('Draft instructions for a Rovo agent');
     expect(body).toContain('keep a person approving every outcome');
     expect(briefTitle(c).startsWith('Pilot brief: ')).toBe(true);
+  });
+  it('shows the team path and rework of a three-team card in the summary and the pilot brief', () => {
+    const cards = fresh();
+    const d1 = cards.find((c) => c.projects.length === 3 && c.projects.some((p) => p.key === 'PPL'))!;
+    scoreCard(d1, { strategicFit: 5, risk: 3 }, 'a', AT);
+    decide(d1, 'approved', 'a', AT);
+    const body = portfolioPageBody(cards, { runId: 'r', minedAt: AT, ticketsRead: 381, projects: [], publishedAt: AT });
+    expect(body).toContain('Sales Operations → Finance → People (HR)');
+    expect(body).toContain('16 of 39 tickets (41 %) were reopened');
+    expect(body).toContain('13 cases handed between teams (26 linked hand-offs)');
+    const brief = pilotBriefBody(d1, { runId: 'r', createdAt: AT });
+    expect(brief).toContain('41 % of tickets reopened');
+    expect(brief).toContain('share reopened');
   });
   it('escapes ticket text', () => {
     const c = fresh()[0];

@@ -14,8 +14,14 @@ of 100 as the user, parse, group, build cards, store, audit. The UI polls the ru
    of its tickets (rule 1). This removed the "assorted questions" / "warehouse" noise groups that cohesion could not.
 5. Re-runs carry people's work over to the new card with the most shared tickets (Jaccard ≥ 0.5).
 
+## Flow (hand-offs and rework)
+Search asks for `issuelinks` and `expand=changelog`. Per card: hand-offs (links between its tickets in different
+projects), cases (connected linked tickets spanning projects), usual path (most common project order by request date),
+reopened tickets (status history done → not done, via status categories). Shown on the card, the matrix and the
+executive summary; hand-offs also count in the reach factor.
+
 ## Quality (tests + `npx tsx scripts/cluster-eval.ts`)
-On the sample set: 10/10 planted patterns recovered with recall 1.00 and purity ≥ 0.92; 0 noise cards; both
+On the sample set (381 tickets): 12/12 planted patterns incl. both three-team diamonds recovered with recall 1.00 and purity ≥ 0.92; 0 noise cards; both
 cross-functional patterns are single cards spanning two projects. Threshold sweep: 0.13–0.15 good, ≥ 0.17 splits
 patterns, so the margin is narrow; validate on a public dataset in slice 6 before trusting it on real data.
 Across 12 other seeds: 10–12 cards (extra cards come from a pattern split in two; noise was not checked per seed).

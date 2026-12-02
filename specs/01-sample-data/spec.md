@@ -2,11 +2,11 @@
 
 ## What and why
 Judges install the app on an empty site. "Set up sample data" fills four Jira projects of a fictional company
-(Brightwater Group) with 302 synthetic tickets so the radar has something to mine. Every later slice (mining, cards,
+(Brightwater Group) with 381 synthetic tickets so the radar has something to mine. Every later slice (mining, cards,
 UI, agent, video) depends on this set, so it comes first (lesson 3.1 from Fifteen Days).
 
 ## Data and time model (decided before code, lesson 3.2)
-- Projects (handling teams): `ITS` IT Service Desk, `PPL` People (HR), `FIN` Finance, `PROC` Procurement. Keys are
+- Projects (handling teams): `ITS` IT Service Desk, `PPL` People (HR), `FIN` Finance, `PROC` Procurement, `SAL` Sales Operations. Keys are
   defaults; the person picks one existing project per role in the UI.
 - Jira cannot back-date `created`. Each ticket carries its event date in the description (`Reported on: YYYY-MM-DD`)
   in a 6-month window (1 Jun – 30 Nov 2026). The miner reads that line when present, otherwise `created`.
@@ -28,7 +28,16 @@ UI, agent, video) depends on this set, so it comes first (lesson 3.1 from Fiftee
 | P8 | New supplier set-up | PROC | 18 | automate (workflow) |
 | P9 | Quote comparison for purchases | PROC | 14 | personal assistant |
 | P10 | Software licence requests | ITS | 16 | self-service |
-| – | Noise: one-off tickets | all | 83 | – |
+| D1 | **Commission correction (diamond):** Sales Operations → Finance → People (payroll) → back to Sales; 13 linked cases, 40 % of tickets reopened | SAL + FIN + PPL | 39 | agent (triage across teams) |
+| D2 | **Customer return and refund (diamond):** Sales Operations → Procurement (supplier claim) → Finance (credit note); 10 linked cases, 30 % reopened | SAL + PROC + FIN | 30 | agent |
+| – | Noise: one-off tickets | all | 93 | – |
+
+## Hand-offs and rework (added 2 Dec, Panu's request)
+- Tickets of one diamond case are linked in Jira ("Relates", a final "Link hand-offs" step); the miner counts links
+  between a card's tickets in different projects as hand-offs and connected linked tickets as cases.
+- Rework = the ticket was closed, reopened and closed again. The loader makes that real status history with
+  transitions (timestamps are "now", which is fine: only the order matters). The miner reads the changelog and maps
+  status ids to status categories (`/rest/api/3/status`), never status names.
 
 ## Acceptance
 - The set is deterministic (seeded): same input → same tickets; summaries unique within a project.

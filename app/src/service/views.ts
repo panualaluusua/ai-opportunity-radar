@@ -14,6 +14,9 @@ export function cardSummary(c: IdeaCard) {
     perMonth: c.volume.perMonth,
     projects: c.projects.map((p) => `${p.name} (${p.key}): ${p.tickets}`),
     crossFunctional: c.crossFunctional,
+    teamPath: c.flow.path.length > 1 ? c.flow.path.join(' → ') : null,
+    reopenedShare: c.flow.reworkTickets ? `${Math.round(c.flow.reworkShare * 100)} %` : null,
+    automationPotential: c.automationPotential,
     solution: c.solution.label,
     level: c.level.label,
   };
@@ -27,6 +30,12 @@ export function cardDetail(c: IdeaCard) {
     period: `${c.volume.first} to ${c.volume.last} (${c.volume.months} months)`,
     shareOfTicketsRead: `${Math.round(c.volume.share * 100)} %`,
     requestingTeams: c.requestingTeams.map((t) => `${t.name}: ${t.tickets}`),
+    handOffs: c.flow.chains
+      ? `${c.flow.chains} cases handed between teams with ${c.flow.handoffs} linked hand-offs, usually ${c.flow.path.join(' → ')}`
+      : 'No linked hand-offs between teams',
+    rework: c.flow.reworkTickets
+      ? `${c.flow.reworkTickets} of ${c.volume.tickets} tickets were reopened after being closed (Jira status history)`
+      : 'No reopened tickets',
     loggedEffort: c.effort ? `${c.effort.hoursPerMonth} h a month (${c.effort.ticketsWithEffort} of ${c.volume.tickets} tickets have time logged)` : 'No time logged',
     whyGrouped: c.core.map((x) => `"${x.term}" in ${Math.round(x.share * 100)} % of the tickets`),
     scoreFactors: {

@@ -19,27 +19,28 @@ Numbers below come from the sample set (302 tickets) and must be re-checked agai
 - Jira > Apps > AI Opportunity Radar on a fresh site: "Try it with sample data". Pick keys, review, confirm.
 - VO: "On a new site, the app loads a fictional company's IT, HR, finance and procurement tickets, writing only after
   you confirm. Then it mines them in the background, with your permissions."
-- Cut to the portfolio: 302 tickets read, 10 idea cards covering 74 %, 23 hours a month logged on this work.
+- Cut to the **Opportunity Matrix** (main view): 381 tickets read, 12 cards, bubbles by volume × automation potential;
+  two purple bubbles with a red dashed ring sit in "Automate first".
 
 ## 1:25–2:05 The aha: work bouncing between teams (screen)
-- Zoom on "Work bouncing between teams": Finance ⇄ Procurement, 33 tickets like "Invoice on hold, purchase order
-  missing"; IT ⇄ People, 30 new-starter tickets forwarded from HR.
-- Open the invoice card: Evidence Score 91 = volume 39 + fit 27 + cross-silo reach 25, each explained; "grouped because
-  most tickets share invoice, purchase order, blocked"; example tickets from both teams, each a link.
-- VO: "No ticket says 'this is a cross-team problem'. The radar sees it because the same request shows up in two
-  queues. And every number is counted from tickets you can click."
+- Click the biggest purple bubble: **Sales Operations → Finance → People (HR)**: 39 tickets about commission
+  corrections, 13 cases, 26 linked hand-offs, **41 % reopened**. Evidence Score 95 = volume 40 + fit 30 + reach 25.
+- Example tickets from all three teams, each a link: the same deal number travels from Sales to Finance to payroll and
+  back.
+- VO: "No ticket says 'this is a cross-team problem'. The radar sees one request handed through three teams, and that
+  four in ten of them come back. Every number is counted from tickets you can click."
 
 ## 2:05–2:40 People decide (screen)
 - Score strategic fit 5, risk 2 → Approve for pilot. Matrix: the card lands in Quick win.
 - VO: "The app proposes. People add what data cannot know: does it fit our strategy, how risky is it. Nothing is
   written anywhere until someone approves."
-- Publish → "AI idea portfolio" page in Confluence.
+- Publish executive summary → one Confluence page for leadership with the approved cards only.
 
 ## 2:40–3:15 Rovo agent closes the loop (screen, Rovo Chat)
-- "What exceptions show up in the invoice tickets?" → summary with ticket keys (missing PO, supplier chasing payment,
-  retroactive PO).
-- "Create a pilot brief for the invoice card" → Rovo asks to confirm → Confluence page: goal, scope, baseline
-  (5.5 tickets and 3.1 h a month), risks, draft instructions for a Rovo agent.
+- "Why do the commission tickets get reopened?" → summary with ticket keys (discount not deducted, payroll needs the
+  corrected amount, sent back to Sales to confirm).
+- "Create a pilot brief for the commission card" → Rovo asks to confirm → Confluence page: goal, scope, baseline
+  (7.8 tickets and 4.6 h a month, 41 % reopened, 26 hand-offs), risks, draft instructions for a Rovo agent.
 - VO: "From a pattern in the tickets to a pilot plan, in minutes, with the evidence attached."
 
 ## 3:15–3:30 Close (motion graphics)
