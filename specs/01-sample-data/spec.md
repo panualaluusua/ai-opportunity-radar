@@ -2,7 +2,7 @@
 
 ## What and why
 Judges install the app on an empty site. "Set up sample data" fills four Jira projects of a fictional company
-(Brightwater Group) with ~330 synthetic tickets so the radar has something to mine. Every later slice (mining, cards,
+(Brightwater Group) with 302 synthetic tickets so the radar has something to mine. Every later slice (mining, cards,
 UI, agent, video) depends on this set, so it comes first (lesson 3.1 from Fifteen Days).
 
 ## Data and time model (decided before code, lesson 3.2)
@@ -28,11 +28,11 @@ UI, agent, video) depends on this set, so it comes first (lesson 3.1 from Fiftee
 | P8 | New supplier set-up | PROC | 18 | automate (workflow) |
 | P9 | Quote comparison for purchases | PROC | 14 | personal assistant |
 | P10 | Software licence requests | ITS | 16 | self-service |
-| – | Noise: one-off tickets | all | ~80 | – |
+| – | Noise: one-off tickets | all | 83 | – |
 
 ## Acceptance
 - The set is deterministic (seeded): same input → same tickets; summaries unique within a project.
 - Loader plan shows what will be created and what exists; writes only after the person confirms; one step per call
-  (each step ≤ 25 tickets); safe to re-run (matches on summary in code, never duplicates); audit records ids only.
+  (each step ≤ 10 tickets; projects can be created by the app if the person is a Jira admin); safe to re-run (matches on summary in code, never duplicates); audit records ids only.
 - Unit tests: counts per pattern and project, uniqueness, date window, marker present, no person names, step plan
   and resume logic, issue field shape.

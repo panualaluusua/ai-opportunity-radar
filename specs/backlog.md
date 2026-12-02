@@ -32,6 +32,12 @@ data/time model first, Rovo site on day 1. Scope locks after the spike (target 4
 | 6 | **Validation** on a public dataset (2–3 h, outside the app) | scripts | 14 Dec |
 | 7 | **Clean install test on a fresh site, README/INSTALL, video, submission** | `video/`, `INSTALL.md` | 15–21 Dec |
 
+## Status 3 Dec 2026 (night session)
+Slices 1–5 are built and tested in code (pure core + services with in-memory ports, 42 tests) and the UI works
+end to end in the mock preview. **Nothing is deployed:** `forge register` needs Panu to accept the developer terms.
+Decided in the spike (`specs/00-spike/plan.md`): deterministic clustering (no Forge LLM), Jira global page as host,
+Jira required + Confluence optional.
+
 ## Open decisions (spike)
 - **Clustering engine under "no external LLM APIs":** the review assumes LLM summarising/grouping in the background,
   but a background job cannot call the Rovo agent. Options: (a) Forge LLM (optional, billed, allowed by the rules);
@@ -46,6 +52,11 @@ data/time model first, Rovo site on day 1. Scope locks after the spike (target 4
       possible on a Free site (passed on the demo site).
 
 ## Backlog (not now)
+- Keep cards that no longer match after a re-run when people decided on them (now dropped; decision stays in audit).
+- Clustering margin is narrow (threshold 0.13–0.15): validate on a public dataset (slice 6) and consider a
+  per-site threshold or automatic threshold choice.
+- Show the audit trail in the UI (data is stored, no view yet).
+- "Open pilot brief" uses `/wiki/pages/viewpage.action?pageId=`; check the link on the live site.
 - Teamwork Graph integration; MCP server.
 - Time-based process mining (cycle/waiting time, hand-offs from changelog) on real customer data.
 - Jira epic per approved idea.
