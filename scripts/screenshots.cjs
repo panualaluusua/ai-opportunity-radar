@@ -1,6 +1,5 @@
-// Screenshots of the mock preview (npm run preview:mock must be running). Usage from codegeist-2026ideo:
-//   node ....i-opportunity-radarscriptsscreenshots.cjs "%CD%
-ode_modulesplaywright" <out dir>
+// Screenshots of the mock preview (npm run preview:mock must be running). Run from codegeist-2026/video:
+//   node ../../ai-opportunity-radar/scripts/screenshots.cjs "$PWD/node_modules/playwright" <out dir>
 const { chromium } = require(process.argv[2]);
 (async () => {
   const out = process.argv[3];
