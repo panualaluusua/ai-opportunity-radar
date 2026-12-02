@@ -33,7 +33,7 @@ export interface SampleSet {
 }
 
 export const SYNTHETIC_TICKET_NOTE = 'Synthetic demo ticket (AI Opportunity Radar, Codegeist 2026).';
-export const STEP_SIZE = 20;
+export const STEP_SIZE = 10;
 
 // ---- deterministic generation helpers ------------------------------------------------------------------------
 

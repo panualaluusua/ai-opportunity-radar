@@ -1,0 +1,143 @@
+// Slice 1: load the pack's synthetic ticket set into four Jira projects the person picks (or lets the app create).
+// One step per call keeps every resolver call far below 25 s; each step re-checks what exists, so retrying is safe.
+// The UI shows the plan and asks the person to confirm before the first step (rule 3). Audit: ids only (rules 4, 5).
+import {
+  planSampleSteps, statusCategoryFor, stepTickets, ticketIssueFields, ticketWorklog, type SampleSet, type SampleStep, type SampleTicket,
+} from '../core/sampleData';
+import { guarded, must, ServiceError, type Env, type JiraProject, type Outcome } from './ports';
+
+export interface SampleTargetRole {
+  role: string;
+  key: string;
+  /** Name for a project the app creates; ignored for existing projects. */
+  name: string;
+}
+
+export interface SamplePlan {
+  setName: string;
+  roles: Array<SampleTargetRole & { exists: boolean }>;
+  steps: Array<SampleStep | { id: string; role: string; label: string; createProject: true }>;
+  ticketsToCreate: number;
+}
+
+const PROJECT_KEY = /^[A-Z][A-Z0-9]{1,9}$/;
+const ISSUE_TYPE = 'Task';
+
+async function projects(env: Env): Promise<JiraProject[]> {
+  return must(await env.jira.listProjects(), 'Listing Jira projects');
+}
+
+function checkTargets(set: SampleSet, raw: unknown): SampleTargetRole[] {
+  const list = Array.isArray(raw) ? (raw as Array<Partial<SampleTargetRole>>) : [];
+  return set.roles.map((r) => {
+    const t = list.find((x) => x?.role === r.role);
+    const key = String(t?.key ?? r.defaultKey).trim().toUpperCase();
+    if (!PROJECT_KEY.test(key)) throw new ServiceError(`"${key}" is not a valid Jira project key (2–10 letters or digits, starting with a letter).`);
+    return { role: r.role, key, name: String(t?.name ?? `${r.name} (sample)`).slice(0, 80) };
+  });
+}
+
+async function summaries(env: Env, projectKey: string): Promise<Map<string, { key: string; category: string }>> {
+  const out = new Map<string, { key: string; category: string }>();
+  let token: string | undefined;
+  for (let i = 0; i < 10; i++) {
+    const page = must(await env.jira.search(`project = "${projectKey}" ORDER BY key ASC`, ['summary', 'status'], 100, token), `Reading Jira project ${projectKey}`);
+    // Compare summaries in code: JQL `summary ~` is fuzzy (caused duplicates in Fifteen Days).
+    for (const i of page.issues) out.set(i.fields.summary ?? '', { key: i.key, category: i.fields.status?.statusCategory?.key ?? '' });
+    token = page.nextPageToken;
+    if (page.isLast || !token) break;
+  }
+  return out;
+}
+
+/** Projects the person can see, the set's roles with default keys, for the pickers. */
+export async function sampleTargets(env: Env, set: SampleSet) {
+  return guarded(async () => ({
+    setName: set.company,
+    tickets: set.tickets.length,
+    roles: set.roles.map((r) => ({ role: r.role, defaultKey: r.defaultKey, name: r.name, count: set.tickets.filter((t) => t.role === r.role).length })),
+    projects: (await projects(env)).map((p) => ({ key: p.key, name: p.name })),
+  }));
+}
+
+/** What would be created and what already exists. Writes nothing. */
+export async function samplePlan(env: Env, set: SampleSet, targets: unknown): Promise<Outcome<SamplePlan>> {
+  return guarded(async () => {
+    const t = checkTargets(set, targets);
+    if (new Set(t.map((x) => x.key)).size !== t.length) throw new ServiceError('Use a different project for each team.');
+    const existing = new Set((await projects(env)).map((p) => p.key));
+    const have: Record<string, string[]> = {};
+    for (const x of t) if (existing.has(x.key)) have[x.role] = [...(await summaries(env, x.key)).keys()];
+    const steps = [
+      ...t.filter((x) => !existing.has(x.key)).map((x) => ({ id: `project:${x.role}`, role: x.role, label: `Create Jira project ${x.key} "${x.name}"`, createProject: true as const })),
+      ...planSampleSteps(set, have),
+    ];
+    const ticketsToCreate = planSampleSteps(set, have).reduce((n, s) => n + s.tickets.length - s.existing, 0);
+    return { setName: set.company, roles: t.map((x) => ({ ...x, exists: existing.has(x.key) })), steps, ticketsToCreate };
+  });
+}
+
+async function moveTo(env: Env, key: string, current: string, t: SampleTicket): Promise<boolean> {
+  const want = statusCategoryFor(t.state);
+  if (!want || current === want) return false;
+  const r = await env.jira.transitions(key);
+  const tr = r.body?.transitions.find((x) => x.to?.statusCategory?.key === want);
+  if (!tr) return false; // the workflow has no such transition: keep the status
+  const moved = await env.jira.transition(key, tr.id);
+  if (moved.status >= 400) throw new ServiceError(`Moving ${key} failed (status ${moved.status}).`);
+  return true;
+}
+
+export interface SampleStepResult {
+  step: string;
+  created: string[];
+  completed: string[];
+  skipped: number;
+}
+
+/** Runs one step of the plan as the user. Call only after the person confirmed the plan. */
+export async function runSampleStep(env: Env, set: SampleSet, targets: unknown, stepId: unknown, who: string | null): Promise<Outcome<SampleStepResult>> {
+  return guarded(async () => {
+    const t = checkTargets(set, targets);
+    const id = String(stepId ?? '');
+    const res: SampleStepResult = { step: id, created: [], completed: [], skipped: 0 };
+    const pm = id.match(/^project:([a-z]+)$/);
+    if (pm) {
+      const target = t.find((x) => x.role === pm[1]);
+      if (!target) throw new ServiceError(`Unknown sample step: ${id}`);
+      if ((await projects(env)).some((p) => p.key === target.key)) {
+        res.skipped = 1;
+        return res;
+      }
+      const r = await env.jira.createProject(target.key, target.name);
+      if (r.status === 401 || r.status === 403) throw new ServiceError(`You need Jira admin rights to create project ${target.key}. Create it yourself (any business or software project) and run the plan again.`);
+      must(r, `Creating project ${target.key}`);
+      res.created.push(target.key);
+    } else {
+      const step = stepTickets(set, id);
+      if (!step) throw new ServiceError(`Unknown sample step: ${id}`);
+      const target = t.find((x) => x.role === step.role)!;
+      const have = await summaries(env, target.key);
+      const types = must(await env.jira.issueTypes(target.key), `Reading Jira project ${target.key}`);
+      const type = types.find((x) => (x.untranslatedName ?? x.name) === ISSUE_TYPE) ?? types.find((x) => (x.hierarchyLevel ?? 0) === 0);
+      if (!type) throw new ServiceError(`Project ${target.key} has no suitable issue type.`);
+      for (const ticket of step.tickets) {
+        const found = have.get(ticket.summary);
+        if (found) {
+          if (await moveTo(env, found.key, found.category, ticket)) res.completed.push(found.key);
+          else res.skipped++;
+          continue;
+        }
+        const created = must(await env.jira.createIssue(ticketIssueFields(ticket, target.key, type.id)), `Creating "${ticket.summary}"`);
+        const wl = ticketWorklog(ticket);
+        if (wl) await env.jira.addWorklog(created.key, wl); // best effort: a missing worklog only hides effort
+        await moveTo(env, created.key, 'new', ticket);
+        res.created.push(created.key);
+      }
+    }
+    if (res.created.length || res.completed.length) {
+      await env.audit({ action: 'sample-data', at: env.now().toISOString(), who, ids: [...res.created, ...res.completed], detail: { set: set.id, step: id } });
+    }
+    return res;
+  });
+}
