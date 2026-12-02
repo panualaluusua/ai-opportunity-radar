@@ -1,0 +1,1 @@
+﻿{ "name": "fifteen-days-video", "private": true, "type": "module", "dependencies": { "playwright": "^1.65.1" } }

@@ -1,0 +1,173 @@
+modules:
+  rovo:agent:
+    - key: fifteen-days-agent
+      name: Fifteen Days
+      description: Helps a pharma quality team answer an FDA warning letter or Form 483 with cited evidence from Confluence and Jira.
+      prompt: resource:prompts;agent.md
+      conversationStarters:
+        - Split the warning letter on this page into observations
+        - Which version of SOP-042 was in force on 12 March 2026?
+        - What evidence do we have for observation 1?
+        - Draft the response for observation 1
+      actions:
+        - sop-version-at
+        - split-observations
+        - gather-evidence
+        - draft-response
+        - create-commitments
+  action:
+    - key: sop-version-at
+      name: SOP version at date
+      function: sopVersionAt
+      actionVerb: GET
+      description: >
+        Returns the SOP version that was in force on a given date, with its validity period, the Confluence page version it comes from and a link to it. Returns a gap with a reason instead of guessing when no version can be determined.
+      inputs:
+        sopId:
+          title: SOP id
+          type: string
+          required: true
+          description: The SOP identifier, for example SOP-042.
+        date:
+          title: Date
+          type: string
+          required: true
+          description: The date to check, as an ISO date YYYY-MM-DD. Convert any other date format before calling.
+    - key: split-observations
+      name: Split observations
+      function: splitObservations
+      actionVerb: GET
+      description: >-
+        Reads an FDA warning letter or Form 483 from a Confluence page and splits it into numbered observations with regulation citations, finding type, requested actions, inspection dates and the 15-business-day due date. Use it first.
+      inputs:
+        letterPageId:
+          title: Letter page
+          type: string
+          required: false
+          description: Confluence page id or URL holding the letter text. Leave empty when the user is on that page.
+        receivedOn:
+          title: Received on
+          type: string
+          required: false
+          description: Day the team received the letter, as an ISO date YYYY-MM-DD. The warning letter response clock starts on that day.
+        refresh:
+          title: Re-read
+          type: boolean
+          required: false
+          description: True to re-read the page after it was edited.
+    - key: gather-evidence
+      name: Gather evidence
+      function: gatherEvidenceAction
+      actionVerb: GET
+      description: >-
+        For each observation, finds the SOP versions in force on the inspection date, later revisions and quality records (deviations, OOS, CAPA, validation, training) the user can see, each with a link, and lists missing evidence as gaps.
+      inputs:
+        letterPageId:
+          title: Letter page
+          type: string
+          required: false
+          description: Confluence page id or URL holding the letter. Leave empty when the user is on that page.
+        recordProjects:
+          title: Jira projects
+          type: string
+          required: false
+          description: Comma-separated keys of the Jira projects that hold quality records. Leave empty to use the projects set before (default QE).
+        observation:
+          title: Observation number
+          type: integer
+          required: false
+          description: Only this observation. Leave empty for all.
+    - key: draft-response
+      name: Draft response
+      function: draftResponseAction
+      actionVerb: GET
+      description: >-
+        Builds the response draft in the regulator structure from gathered evidence. Every statement cites its source; text only a person can write is marked [GAP: ...]. Proposes dated commitments and saves the draft in the Workbench.
+      inputs:
+        letterPageId:
+          title: Letter page
+          type: string
+          required: false
+          description: Confluence page id or URL holding the letter. Leave empty when the user is on that page.
+        observation:
+          title: Observation number
+          type: integer
+          required: false
+          description: Only return this observation's draft. Leave empty for all.
+    - key: create-commitments
+      name: Create commitment tasks
+      function: createCommitmentsAction
+      actionVerb: CREATE
+      description: >
+        Creates Jira tasks for commitments that a person has already approved in the 483 Response Workbench. Creates nothing for unapproved commitments. Each task has the commitment text, due date and a link to the letter.
+      inputs:
+        letterPageId:
+          title: Letter page
+          type: string
+          required: false
+          description: Confluence page id or URL holding the letter. Leave empty when the user is on that page.
+        projectKey:
+          title: Jira project key
+          type: string
+          required: false
+          description: Project for the tasks, default QE.
+  rovo:mcp:
+    - key: fifteen-days-mcp
+      name: Fifteen Days
+      tools:
+        - sop-version-at
+        - split-observations
+        - gather-evidence
+  confluence:globalPage:
+    - key: response-workbench
+      title: 483 Response Workbench
+      route: workbench
+      resource: workbench
+      resolver:
+        function: workbench-resolver
+  function:
+    - key: sopVersionAt
+      handler: index.sopVersionAt
+    - key: splitObservations
+      handler: index.splitObservations
+    - key: gatherEvidenceAction
+      handler: index.gatherEvidenceAction
+    - key: draftResponseAction
+      handler: index.draftResponseAction
+    - key: createCommitmentsAction
+      handler: index.createCommitmentsAction
+    - key: workbench-resolver
+      handler: index.workbenchResolver
+resources:
+  - key: prompts
+    path: prompts
+  - key: workbench
+    path: static/workbench/build
+app:
+  rovo:
+    tag: fifteen
+    description: Answer FDA 483s and warning letters with cited SOP versions and evidence from Confluence and Jira
+    keywords:
+      - fda-483
+      - warning-letter
+      - sop-version
+      - gmp-evidence
+  runtime:
+    name: nodejs22.x
+    memoryMB: 256
+    architecture: arm64
+  compatibility:
+    confluence:
+      required: true
+    jira:
+      required: false
+  id: ari:cloud:ecosystem::app/dec5a243-012a-499f-8927-5daf5d68cae8
+permissions:
+  scopes:
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+    - search:confluence
+    - read:jira-work
+    - write:jira-work
+    - storage:app

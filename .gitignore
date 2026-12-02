@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.claude/settings.local.json
+# Forge skills installed by the Forge CLI (reinstall, do not version)
+.claude/skills/
+app/dist/
+app/coverage/
+app/static/workbench/build/
+app/static/workbench/dev/case.json
+__pycache__/

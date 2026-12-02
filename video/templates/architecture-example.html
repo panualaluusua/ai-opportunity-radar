@@ -1,0 +1,139 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fifteen Days – Under the hood (scene 2.8 draft)</title>
+<style>
+  :root{--bg:#F4F5F7;--navy:#172B4D;--ink:#2C3E5D;--grey:#DFE1E6;--grey2:#8590A2;--blue:#0C66E4;--bluebg:#E9F2FF;
+    --coral:#E2483D;--coralbg:#FFF3F2;--green:#1F845A;--ease:cubic-bezier(.4,0,.2,1)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);font-family:"Segoe UI",system-ui,sans-serif;color:var(--navy)}
+  .box{position:absolute;background:#fff;border:2.5px solid var(--blue);border-radius:12px;padding:16px 22px;
+    opacity:0;transform:translateY(16px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+  .box.on{opacity:1;transform:none}
+  .box .tag{font-size:15px;font-weight:700;letter-spacing:1.2px;color:var(--blue);text-transform:uppercase;margin-bottom:6px}
+  .box .t{font-size:27px;font-weight:700}
+  .box .s{font-size:18px;color:var(--grey2);margin-top:6px;line-height:1.35}
+  .box.blue{background:var(--bluebg)}
+  .box.ours{border-color:var(--coral);background:var(--coralbg)}
+  .box.ours .tag{color:var(--coral)}
+  .box.ext{border-color:#A5ADBA;border-style:dashed}
+  .box.ext .tag{color:var(--grey2)}
+  #app{position:absolute;left:170px;top:320px;width:1300px;height:300px;border:2.5px solid var(--coral);border-radius:16px;
+    background:rgba(255,255,255,.55);opacity:0;transition:opacity .8s var(--ease)}
+  #app.on{opacity:1}
+  #app .hdr{position:absolute;left:24px;top:14px;font-size:17px;font-weight:700;letter-spacing:1.2px;color:var(--coral)}
+  #frame{position:absolute;left:110px;top:70px;width:1400px;height:840px;border:3px solid var(--blue);border-radius:22px;
+    opacity:0;transform:scale(1.02);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+  #frame.on{opacity:1;transform:none}
+  #frame .hdr{position:absolute;left:28px;top:-15px;background:var(--bg);padding:0 12px;font-size:18px;font-weight:700;
+    letter-spacing:1.4px;color:var(--blue)}
+  #banner{position:absolute;right:40px;top:-26px;background:var(--blue);color:#fff;
+    font-size:26px;font-weight:700;padding:12px 30px;border-radius:30px;white-space:nowrap}
+  svg{position:absolute;inset:0;pointer-events:none}
+  .ln{fill:none;stroke:var(--navy);stroke-width:3;stroke-dasharray:1000;stroke-dashoffset:1000;opacity:0;transition:stroke-dashoffset 1.1s var(--ease),opacity .2s}
+  .ln.on{stroke-dashoffset:0;opacity:1}
+  .ln.mcp{stroke:var(--grey2)}
+  .lbl{position:absolute;font-size:18px;font-weight:600;color:var(--ink);background:var(--bg);padding:2px 10px;border-radius:6px;
+    opacity:0;transition:opacity .6s var(--ease)}
+  .lbl.on{opacity:1}
+  .lbl.user{background:var(--navy);color:#fff;font-size:19px;padding:6px 16px;border-radius:20px}
+  .lbl.appr{background:#DCFFF1;color:var(--green)}
+  #cap{position:absolute;left:50%;bottom:62px;transform:translate(-50%,10px);white-space:nowrap;font-size:40px;font-weight:600;
+    color:var(--navy);opacity:0;transition:opacity .45s var(--ease),transform .45s var(--ease)}
+  #cap.on{opacity:1;transform:translate(-50%,0)}
+  /* Flow step (added 2 Dec): the write path, numbered */
+  .dim{opacity:.2!important}
+  .gone{opacity:0!important}
+  #flow{position:absolute;inset:0;pointer-events:none;z-index:5}
+  #flow .fl{fill:none;stroke:var(--coral);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+  #dot{fill:var(--coral);opacity:0}
+  .step{position:absolute;z-index:6;display:flex;align-items:center;gap:12px;background:#fff;border:2.5px solid var(--coral);
+    border-radius:30px;padding:8px 20px 8px 8px;font-size:21px;font-weight:700;color:var(--navy);white-space:nowrap;
+    box-shadow:0 6px 18px rgba(9,30,66,.14);opacity:0;transform:scale(.92);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+  .step.on{opacity:1;transform:none}
+  .step b{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;
+    background:var(--coral);color:#fff;font-size:20px}
+</style>
+</head>
+<body>
+<svg width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M0 0 L10 5 L0 10z" fill="#172B4D"/></marker>
+    <marker id="ahg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M0 0 L10 5 L0 10z" fill="#8590A2"/></marker></defs>
+  <path id="a1" class="ln" d="M440 232 L440 318" marker-end="url(#ah)"/>
+  <path id="a2" class="ln" d="M1000 232 L1000 318" marker-end="url(#ah)"/>
+  <path id="a3" class="ln mcp" d="M1710 232 L1710 470 L1474 470" marker-end="url(#ahg)"/>
+  <path id="a4" class="ln" d="M560 622 L560 706" marker-end="url(#ah)"/>
+  <path id="a5" class="ln" d="M1100 622 L1100 706" marker-end="url(#ah)"/>
+</svg>
+
+<div id="frame"><div class="hdr">ATLASSIAN CLOUD</div><div id="banner">Runs on Atlassian. No external servers.</div></div>
+
+<!-- Layer 1: ways in -->
+<div class="box blue" id="b1" style="left:230px;top:120px;width:420px"><div class="tag">Confluence</div><div class="t">483 Response Workbench</div></div>
+<div class="box blue" id="b2" style="left:790px;top:120px;width:420px"><div class="tag">Rovo</div><div class="t">Rovo Chat</div></div>
+<div class="box ext" id="b3" style="left:1560px;top:120px;width:300px"><div class="tag">Any AI agent</div><div class="t">via MCP</div></div>
+
+<!-- Layer 2: one Forge app -->
+<div id="app"><div class="hdr">ONE FORGE APP · FIFTEEN DAYS</div></div>
+<div class="box blue" id="c1" style="left:210px;top:380px;width:380px"><div class="tag">Rovo agent</div><div class="t">Agent + 5 actions</div><div class="s">split · procedure on a date · evidence · draft · tasks</div></div>
+<div class="box ours" id="c2" style="left:630px;top:380px;width:380px"><div class="tag">Our logic</div><div class="t">Proof, not guesses</div><div class="s">version in force on a date · evidence and gaps · sourced draft</div></div>
+<div class="box blue" id="c3" style="left:1050px;top:380px;width:380px"><div class="tag">Forge Storage</div><div class="t">Drafts &amp; audit log</div><div class="s">who approved what, when, from which versions</div></div>
+
+<!-- Layer 3: APIs -->
+<div class="box blue" id="d1" style="left:330px;top:710px;width:460px"><div class="tag">Confluence API</div><div class="t">Procedures &amp; versions</div><div class="s">and the letter page</div></div>
+<div class="box blue" id="d2" style="left:870px;top:710px;width:460px"><div class="tag">Jira API</div><div class="t">Incidents, tests, fixes</div><div class="s">and new tasks for promises</div></div>
+
+<div class="lbl" id="l3" style="left:1590px;top:440px">MCP</div>
+<div class="lbl user" id="lu" style="left:645px;top:645px">as the signed-in user</div>
+<div class="lbl appr" id="la" style="left:1118px;top:645px">writes only after approval</div>
+
+<svg id="flow" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <path id="f1" class="fl" d="M440 236 L440 300 L820 300 L820 374"/>
+  <path id="f2" class="fl" d="M940 530 L940 704"/>
+  <path id="f3" class="fl" d="M1130 704 L1130 530"/>
+  <circle id="dot" r="11"/>
+</svg>
+<div class="step" id="s1" style="left:668px;top:150px"><b>1</b>Maya approves in the Workbench</div>
+<div class="step" id="s2" style="left:215px;top:550px"><b>2</b>The app checks the approval</div>
+<div class="step" id="s3" style="left:880px;top:848px"><b>3</b>Jira task created as Maya</div>
+<div class="step" id="s4" style="left:1530px;top:424px"><b>4</b>Logged: who, when, sources</div>
+
+<div id="cap"></div>
+<script>
+const $=(s)=>document.querySelector(s); let capT;
+function cap(t){const c=$("#cap");c.classList.remove("on");clearTimeout(capT);capT=setTimeout(()=>{if(t){c.textContent=t;c.classList.add("on")}},c.textContent?450:0)}
+const on=(...ids)=>ids.forEach(i=>$("#"+i).classList.add("on"));
+const T=[
+  [200,()=>cap("One Forge app. Three ways in.")],
+  [400,()=>on("b1")],[800,()=>on("b2")],[1200,()=>on("b3")],
+  [2200,()=>{on("app","a1","a2","a3")}],[2900,()=>on("l3")],
+  [3200,()=>on("c1")],[3700,()=>on("c2")],[4200,()=>on("c3")],
+  [6800,()=>{cap("It reads only what the user may see, and writes only after approval.");on("a4","a5")}],
+  [7400,()=>on("d1")],[7800,()=>on("d2")],[8600,()=>on("lu")],[9600,()=>on("la")],
+  [12400,()=>{cap("Everything runs on Atlassian.");on("frame")}],
+  [17000,()=>{cap("Nothing is written until a person approves, and every write is logged.");
+    ["b2","b3","c1","d1","a1","a2","banner"].forEach(i=>$("#"+i).classList.add("dim"));
+    ["a3","l3","a4","a5","lu","la"].forEach(i=>$("#"+i).classList.add("gone"));}],
+  [17600,()=>flow()],
+];
+// Dot travels the three segments; each segment is drawn as the dot moves; badges appear on arrival.
+function flow(){
+  const segs=["f1","f2","f3"].map(i=>$("#"+i)), dot=$("#dot"), steps=["s1","s2","s3","s4"];
+  segs.forEach(p=>{const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.style.opacity=1;});
+  on(steps[0]); let k=0;
+  const run=()=>{ if(k>=segs.length){dot.style.opacity=0;return;}
+    const p=segs[k], L=p.getTotalLength(), ms=1500, t0=performance.now(); dot.style.opacity=1;
+    const f=(now)=>{const q=Math.min(1,(now-t0)/ms), e=q<.5?2*q*q:1-(-2*q+2)**2/2, pt=p.getPointAtLength(L*e);
+      dot.setAttribute("cx",pt.x);dot.setAttribute("cy",pt.y);p.style.strokeDashoffset=L*(1-e);
+      if(q<1)requestAnimationFrame(f);else{on(steps[k+1]);k++;setTimeout(run,450);}};
+    requestAnimationFrame(f);};
+  setTimeout(run,700);
+}
+window.start=()=>{for(const [t,f] of T)setTimeout(f,t)}; window.DURATION=26000;
+if(location.hash==="#play")window.start();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+﻿node_modules/
+**/frames/
+.profile/
+*.mp4
+!act1/act1-draft.mp4
+!arch/arch-draft.mp4
+!act3/act3-draft.mp4
+out/
+act2/2.5.key.txt
