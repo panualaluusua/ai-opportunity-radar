@@ -17,7 +17,7 @@ Numbers below come from the sample set (302 tickets) and must be re-checked agai
 
 ## 0:50–1:25 From an empty site to cards (screen)
 - Jira > Apps > AI Opportunity Radar on a fresh site: "Try it with sample data". Pick keys, review, confirm.
-- VO: "On a new site, the app loads a fictional company's IT, HR, finance and procurement tickets, writing only after
+- VO: "On a new site, the app loads a fictional company's sales, IT, HR, finance and procurement tickets, writing only after
   you confirm. Then it mines them in the background, with your permissions."
 - Cut to the **Opportunity Matrix** (main view): 381 tickets read, 12 cards, bubbles by volume × automation potential;
   two purple bubbles with a red dashed ring sit in "Automate first".
@@ -31,7 +31,7 @@ Numbers below come from the sample set (302 tickets) and must be re-checked agai
   four in ten of them come back. Every number is counted from tickets you can click."
 
 ## 2:05–2:40 People decide (screen)
-- Score strategic fit 5, risk 2 → Approve for pilot. Matrix: the card lands in Quick win.
+- Score strategic fit 5, risk 2 → Approve for pilot; the card is marked "Quick win" and its bubble gets a green ring.
 - VO: "The app proposes. People add what data cannot know: does it fit our strategy, how risky is it. Nothing is
   written anywhere until someone approves."
 - Publish executive summary → one Confluence page for leadership with the approved cards only.
