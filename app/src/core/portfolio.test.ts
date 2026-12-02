@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { decide, PortfolioRuleError, quadrant, renameCard, scoreCard, cardTitle } from './portfolio';
 import { briefTitle, pilotBriefBody, portfolioPageBody } from './pages';
 import { mine, toMinedTicket } from './mining';
-import { asJiraIssues } from './sampleData';
+import { asJiraIssues, MEMORY_STATUS_CATEGORIES } from './sampleData';
 import { buildBrightwaterSet } from '../packs/sample/brightwater';
 import { businessPack } from '../packs/business';
 
-const fresh = () => mine('run-1', asJiraIssues(buildBrightwaterSet()).map((i) => toMinedTicket(i, 'https://ex.atlassian.net')), businessPack).cards;
+const fresh = () => mine('run-1', asJiraIssues(buildBrightwaterSet()).map((i) => toMinedTicket(i, 'https://ex.atlassian.net', MEMORY_STATUS_CATEGORIES)), businessPack).cards;
 const AT = '2026-12-03T08:00:00.000Z';
 
 describe('human layer', () => {

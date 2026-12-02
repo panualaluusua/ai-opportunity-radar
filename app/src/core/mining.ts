@@ -6,7 +6,9 @@ import type { TaxonomyPack } from './pack';
 import { features, surfaceForms } from './text';
 
 /** Fields the miner asks Jira for (keep small: one page of 100 issues must stay well under the payload limits). */
-export const MINING_FIELDS = ['summary', 'description', 'project', 'created', 'status', 'timespent'];
+export const MINING_FIELDS = ['summary', 'description', 'project', 'created', 'status', 'timespent', 'issuelinks'];
+/** Changelog is read for status history only (reopened = rework). */
+export const MINING_EXPAND = 'changelog';
 
 interface AdfNode {
   type?: string;
@@ -42,9 +44,32 @@ export interface JiraIssue {
     description?: unknown;
     project?: { key?: string; name?: string };
     created?: string;
-    status?: { statusCategory?: { key?: string } };
+    status?: { id?: string; statusCategory?: { key?: string } };
     timespent?: number | null;
+    issuelinks?: Array<{ outwardIssue?: { key?: string }; inwardIssue?: { key?: string } }>;
   };
+  changelog?: { histories?: Array<{ items?: Array<{ field?: string; from?: string | null; to?: string | null }> }> };
+}
+
+/** Status id → status category key ('new' | 'indeterminate' | 'done'), from /rest/api/3/status. */
+export type StatusCategories = Record<string, string>;
+
+/**
+ * True when the status history shows the ticket left a done-category status for a not-done one (reopened = rework).
+ * Uses status ids and categories, never status names (they are localised).
+ */
+export function wasReopened(issue: JiraIssue, cats: StatusCategories): boolean {
+  for (const h of issue.changelog?.histories ?? []) {
+    for (const it of h.items ?? []) {
+      if (it.field !== 'status' || !it.from || !it.to) continue;
+      if (cats[it.from] === 'done' && cats[it.to] && cats[it.to] !== 'done') return true;
+    }
+  }
+  return false;
+}
+
+export function linkedKeys(issue: JiraIssue): string[] {
+  return [...new Set((issue.fields.issuelinks ?? []).map((l) => l.outwardIssue?.key ?? l.inwardIssue?.key).filter((k): k is string => !!k))].sort();
 }
 
 const REPORTED = /^\s*Reported on:\s*(\d{4}-\d{2}-\d{2})\s*$/im;
@@ -54,7 +79,7 @@ const TEAM = /^\s*Requesting team:\s*(.+?)\s*$/im;
  * Jira issue → MinedTicket. Synthetic and imported data carry the request date in a "Reported on:" line (Jira cannot
  * back-date `created`); otherwise `created` is used. Header lines are removed from the text used for grouping.
  */
-export function toMinedTicket(issue: JiraIssue, siteUrl: string): MinedTicket {
+export function toMinedTicket(issue: JiraIssue, siteUrl: string, cats: StatusCategories = {}): MinedTicket {
   const f = issue.fields;
   const raw = adfToText(f.description);
   const reported = raw.match(REPORTED)?.[1] ?? (f.created ?? '').slice(0, 10);
@@ -74,6 +99,8 @@ export function toMinedTicket(issue: JiraIssue, siteUrl: string): MinedTicket {
     requestingTeam: team,
     statusCategory: f.status?.statusCategory?.key ?? '',
     effortMinutes: typeof f.timespent === 'number' ? Math.round(f.timespent / 60) : null,
+    linkedKeys: linkedKeys(issue),
+    reopened: wasReopened(issue, cats),
     url: `${siteUrl.replace(/\/$/, '')}/browse/${issue.key}`,
   };
 }

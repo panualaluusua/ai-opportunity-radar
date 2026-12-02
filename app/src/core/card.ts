@@ -16,6 +16,10 @@ export interface MinedTicket {
   statusCategory: string;
   /** Logged handling time in minutes; null when nothing is logged. */
   effortMinutes: number | null;
+  /** Keys of linked issues (any project). Links to tickets of another team are hand-offs. */
+  linkedKeys: string[];
+  /** The status history shows it was closed and reopened (rework). */
+  reopened: boolean;
   url: string;
 }
 
@@ -60,6 +64,19 @@ export interface IdeaCard {
   projects: Array<{ key: string; name: string; tickets: number }>;
   requestingTeams: Array<{ name: string; tickets: number }>;
   crossFunctional: boolean;
+  /** How the work moves between teams, counted from issue links and status history. */
+  flow: {
+    /** Links between this card's tickets in different projects. */
+    handoffs: number;
+    /** Cases: groups of this card's tickets linked across projects. */
+    chains: number;
+    /** Usual order of projects in a case (by request date), e.g. SAL → FIN → PPL. */
+    path: string[];
+    reworkTickets: number;
+    reworkShare: number;
+  };
+  /** 0–100: how well this kind of work suits automation (solution-type fit and how alike the tickets are). */
+  automationPotential: number;
   effort: { minutes: number; ticketsWithEffort: number; hoursPerMonth: number } | null;
   examples: Array<{ key: string; summary: string; url: string; project: string }>;
   ticketKeys: string[];
@@ -118,6 +135,7 @@ export function evidenceScore(i: {
   cohesion: number;
   projects: number;
   teams: number;
+  handoffs?: number;
 }): EvidenceScore {
   const vol = Math.min(1, 0.7 * Math.min(1, Math.log(i.tickets) / Math.log(40)) + 0.3 * Math.min(1, i.share / 0.1));
   const volume: ScoreFactor = {
@@ -131,14 +149,55 @@ export function evidenceScore(i: {
     max: 35,
     detail: `Solution type "${i.solutionLabel}" (fit ${Math.round(i.solutionFit * 100)} %) and how alike the tickets are (${Math.round(coh * 100)} % of the similarity needed for full points).`,
   };
-  const reachP = Math.min(1, (i.projects - 1) / 1);
-  const reachT = Math.min(1, (i.teams - 1) / 5);
+  const reachP = Math.min(1, (i.projects - 1) / 2);
+  // Spread: many requesting teams, or tickets linked across teams (one hand-off per two tickets gives full points).
+  const reachT = Math.max(Math.min(1, (i.teams - 1) / 5), Math.min(1, (2 * (i.handoffs ?? 0)) / i.tickets));
+  const hand = i.handoffs ? ` ${i.handoffs} hand-off${i.handoffs === 1 ? '' : 's'} between teams are linked in Jira.` : '';
   const reach: ScoreFactor = {
-    points: Math.round(12.5 * reachP + 12.5 * reachT),
+    points: Math.round(15 * reachP + 10 * reachT),
     max: 25,
-    detail: `${i.projects} handling project${i.projects === 1 ? '' : 's'} and ${i.teams} requesting team${i.teams === 1 ? '' : 's'}. Work that crosses team lines scores higher.`,
+    detail: `${i.projects} handling project${i.projects === 1 ? '' : 's'} and ${i.teams} requesting team${i.teams === 1 ? '' : 's'}.${hand} Full points from 3 handling teams with work spread across teams.`,
   };
   return { score: volume.points + fit.points + reach.points, volume, fit, reach };
+}
+
+/** Hand-offs, cases and rework, counted from the tickets' own links and status history. */
+export function flowOf(tickets: MinedTicket[]): IdeaCard['flow'] {
+  const byKey = new Map(tickets.map((t) => [t.key, t]));
+  const edges = new Set<string>();
+  const parent = new Map<string, string>();
+  const find = (k: string): string => {
+    const p = parent.get(k) ?? k;
+    if (p === k) return k;
+    const r = find(p);
+    parent.set(k, r);
+    return r;
+  };
+  for (const t of tickets) {
+    for (const k of t.linkedKeys) {
+      const o = byKey.get(k);
+      if (!o || o.projectKey === t.projectKey) continue;
+      edges.add([t.key, k].sort().join('>'));
+      parent.set(find(t.key), find(k));
+    }
+  }
+  const groups = new Map<string, MinedTicket[]>();
+  for (const t of tickets) {
+    if (!parent.has(t.key) && ![...parent.values()].includes(t.key)) continue;
+    const r = find(t.key);
+    groups.set(r, [...(groups.get(r) ?? []), t]);
+  }
+  const chains = [...groups.values()].filter((g) => new Set(g.map((t) => t.projectKey)).size > 1);
+  // Usual order: the most common project sequence among the cases (ordered by request date, then key).
+  const seqs = new Map<string, number>();
+  for (const g of chains) {
+    const seq = [...g].sort((a, b) => a.reported.localeCompare(b.reported) || a.key.localeCompare(b.key)).map((t) => t.projectKey);
+    const k = seq.filter((p, i) => seq.indexOf(p) === i).join('>');
+    seqs.set(k, (seqs.get(k) ?? 0) + 1);
+  }
+  const path = [...seqs.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0].split('>') ?? [];
+  const rework = tickets.filter((t) => t.reopened).length;
+  return { handoffs: edges.size, chains: chains.length, path, reworkTickets: rework, reworkShare: Math.round((100 * rework) / tickets.length) / 100 };
 }
 
 export const newHuman = (): CardHuman => ({
@@ -197,6 +256,8 @@ export function buildCard(
     }
   }
   const perMonth = group.length / months;
+  const flow = flowOf(tickets);
+  const automationPotential = Math.round(100 * (0.6 * sol.fit + 0.4 * Math.min(1, coh / 0.35)));
   return {
     id: `card-${k.id}-${central[0].id}`,
     runId,
@@ -208,6 +269,8 @@ export function buildCard(
     projects,
     requestingTeams: teams,
     crossFunctional: projects.length > 1,
+    flow,
+    automationPotential,
     effort: withEffort.length ? { minutes, ticketsWithEffort: withEffort.length, hoursPerMonth: round1(minutes / 60 / months) } : null,
     examples: examples.slice(0, 5).map((id) => {
       const t = byKey.get(id)!;
@@ -219,7 +282,7 @@ export function buildCard(
     cohesion: Math.round(coh * 1000) / 1000,
     evidence: evidenceScore({
       tickets: group.length, share: group.length / totalTickets, perMonth, solutionFit: sol.fit, solutionLabel: sol.label, cohesion: coh,
-      projects: projects.length, teams: teams.length,
+      projects: projects.length, teams: teams.length, handoffs: flow.handoffs,
     }),
     human: newHuman(),
   };

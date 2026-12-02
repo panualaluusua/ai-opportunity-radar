@@ -27,22 +27,27 @@ describe('sample data service', () => {
     const w = memoryWorld();
     const env = memoryEnv(w, businessPack);
     const t = await sampleTargets(env, set);
-    expect(t.ok && t.value.roles.map((r) => r.defaultKey)).toEqual(['ITS', 'PPL', 'FIN', 'PROC']);
+    expect(t.ok && t.value.roles.map((r) => r.defaultKey)).toEqual(['ITS', 'PPL', 'FIN', 'PROC', 'SAL']);
     const plan = await samplePlan(env, set, targets);
     expect(plan.ok).toBe(true);
     if (!plan.ok) return;
-    expect(plan.value.steps.filter((s) => 'createProject' in s)).toHaveLength(4);
+    expect(plan.value.steps.filter((s) => 'createProject' in s)).toHaveLength(5);
+    expect(plan.value.steps.at(-1)?.id).toBe('links');
     expect(plan.value.ticketsToCreate).toBe(set.tickets.length);
     expect(w.issues).toHaveLength(0); // planning writes nothing
     for (const s of plan.value.steps) expect((await runSampleStep(env, set, targets, s.id, 'acc-1')).ok).toBe(true);
     expect(w.issues).toHaveLength(set.tickets.length);
     expect(w.worklogs.length).toBe(set.tickets.length);
+    expect(w.calls.filter((c) => c.startsWith('link ')).length).toBe(46);
+    const reopened = w.issues.filter((i) => (i.changelog?.histories ?? []).some((h) => h.items?.some((x) => x.from === '5' && x.to === '3')));
+    expect(reopened).toHaveLength(set.tickets.filter((x) => x.reopened).length);
     expect(w.audit.every((a) => a.action === 'sample-data' && !JSON.stringify(a).includes('Reported on'))).toBe(true);
     // Re-running the whole plan creates nothing new.
     const again = await samplePlan(env, set, targets);
     expect(again.ok && again.value.ticketsToCreate).toBe(0);
     for (const s of again.ok ? again.value.steps : []) await runSampleStep(env, set, targets, s.id, 'acc-1');
     expect(w.issues).toHaveLength(set.tickets.length);
+    expect(w.calls.filter((c) => c.startsWith('link ')).length).toBe(46); // no duplicate links
   });
   it('explains when the person cannot create projects', async () => {
     const w = memoryWorld({ canCreateProjects: false });
@@ -61,7 +66,7 @@ describe('sample data service', () => {
 describe('mining → portfolio → pilot brief', () => {
   it('runs in the background and stores cards with the run record', async () => {
     const { w, env } = await loaded();
-    const started = await startMining(env, 'acc-1', 'ITS, PPL,FIN,PROC');
+    const started = await startMining(env, 'acc-1', 'ITS, PPL,FIN,PROC,SAL');
     expect(started.ok).toBe(true);
     if (!started.ok) return;
     expect(w.queued).toEqual([{ runId: started.value.id }]);
@@ -72,20 +77,23 @@ describe('mining → portfolio → pilot brief', () => {
     expect(run?.ticketKeys).toHaveLength(set.tickets.length);
     expect(w.calls.filter((c) => c.startsWith('search project in')).length).toBe(Math.ceil(set.tickets.length / 100));
     const { index, cards } = await portfolio(env);
-    expect(cards).toHaveLength(10);
+    expect(cards).toHaveLength(12);
     expect(index?.ticketsRead).toBe(set.tickets.length);
     expect(cards[0].examples[0].url).toMatch(/^https:\/\/brightwater-demo\.atlassian\.net\/browse\//);
     expect(w.audit.at(-1)).toMatchObject({ action: 'mine', who: 'acc-1' });
-    expect((await latestRun(env))?.cardCount).toBe(10);
+    expect((await latestRun(env))?.cardCount).toBe(12);
+    // Live path (loader → Jira links + status history → miner) gives the same flow as the pure set.
+    const d1 = cards.find((c) => c.projects.length === 3 && c.projects.some((p) => p.key === 'PPL'))!;
+    expect(d1.flow).toMatchObject({ handoffs: 26, chains: 13, reworkTickets: 16 });
   });
 
   it('keeps people’s scores across a second run', async () => {
     const { env } = await loaded();
-    const a = await startMining(env, 'acc-1', ['ITS', 'PPL', 'FIN', 'PROC']);
+    const a = await startMining(env, 'acc-1', ['ITS', 'PPL', 'FIN', 'PROC', 'SAL']);
     await processMining(env, a.ok ? a.value.id : '');
     const first = (await portfolio(env)).cards[0];
     await scoreCardSvc(env, first.id, { strategicFit: 5, risk: 2 }, 'acc-1');
-    const b = await startMining(env, 'acc-1', ['ITS', 'PPL', 'FIN', 'PROC']);
+    const b = await startMining(env, 'acc-1', ['ITS', 'PPL', 'FIN', 'PROC', 'SAL']);
     await processMining(env, b.ok ? b.value.id : '');
     const again = (await portfolio(env)).cards.find((c) => c.id === first.id);
     expect(again?.human.strategicFit).toBe(5);
@@ -104,7 +112,7 @@ describe('mining → portfolio → pilot brief', () => {
 
   it('publishes only approved cards and creates a pilot brief under the portfolio page', async () => {
     const { w, env } = await loaded();
-    const s = await startMining(env, 'acc-1', ['ITS', 'PPL', 'FIN', 'PROC']);
+    const s = await startMining(env, 'acc-1', ['ITS', 'PPL', 'FIN', 'PROC', 'SAL']);
     await processMining(env, s.ok ? s.value.id : '');
     const { cards } = await portfolio(env);
     expect((await publishPortfolio(env, '1001', 'acc-1')).ok).toBe(false); // nothing approved yet
@@ -130,7 +138,7 @@ describe('mining → portfolio → pilot brief', () => {
 
   it('finds a card by a few words for the agent', async () => {
     const { env } = await loaded();
-    const s = await startMining(env, 'acc-1', ['ITS', 'PPL', 'FIN', 'PROC']);
+    const s = await startMining(env, 'acc-1', ['ITS', 'PPL', 'FIN', 'PROC', 'SAL']);
     await processMining(env, s.ok ? s.value.id : '');
     const f = await findCard(env, 'invoices without purchase order');
     expect(f.ok && f.value.projects.map((p) => p.key).sort()).toEqual(['FIN', 'PROC']);

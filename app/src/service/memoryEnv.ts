@@ -1,6 +1,7 @@
 // In-memory implementation of the ports for unit tests and the local UI preview (vite --mode mock).
 // Behaves like the Forge layer where it matters: token paging, status categories, page versions.
 import type { JiraIssue } from '../core/mining';
+import { MEMORY_STATUS, MEMORY_STATUS_CATEGORIES } from '../core/sampleData';
 import type { AuditEvent } from '../core/portfolio';
 import type { TaxonomyPack } from '../core/pack';
 import type { ConfluencePort, Env, JiraPort, JiraProject, QueuePort, Store } from './ports';
@@ -50,14 +51,26 @@ function projectsOf(jql: string): string[] {
 export function memoryJira(w: MemoryWorld): JiraPort {
   let seq = 0;
   return {
-    async search(jql, _fields, maxResults, token) {
+    async search(jql, _fields, maxResults, token, expand) {
       w.calls.push(`search ${jql}`);
       const keys = projectsOf(jql);
       const all = w.issues.filter((i) => keys.includes(i.fields.project?.key ?? ''));
       const start = token ? Number(token) : 0;
-      const page = all.slice(start, start + maxResults);
+      const page = all.slice(start, start + maxResults).map((i) => (expand?.includes('changelog') ? i : { ...i, changelog: undefined }));
       const next = start + maxResults < all.length ? String(start + maxResults) : undefined;
       return { status: 200, body: { issues: clone(page), nextPageToken: next, isLast: !next } };
+    },
+    async statusCategories() {
+      return { status: 200, body: { ...MEMORY_STATUS_CATEGORIES } };
+    },
+    async linkIssues(from, to) {
+      const a = w.issues.find((x) => x.key === from);
+      const b = w.issues.find((x) => x.key === to);
+      if (!a || !b) return { status: 404, body: null };
+      (a.fields.issuelinks ??= []).push({ outwardIssue: { key: to } });
+      (b.fields.issuelinks ??= []).push({ inwardIssue: { key: from } });
+      w.calls.push(`link ${from} ${to}`);
+      return { status: 201, body: {} };
     },
     async listProjects() {
       return { status: 200, body: clone(w.projects) };
@@ -76,8 +89,9 @@ export function memoryJira(w: MemoryWorld): JiraPort {
         key,
         fields: {
           summary: fields.summary as string, description: fields.description, project: { key: pk, name: project.name },
-          created: new Date().toISOString(), status: { statusCategory: { key: 'new' } }, timespent: null,
+          created: new Date().toISOString(), status: { id: MEMORY_STATUS.new, statusCategory: { key: 'new' } }, timespent: null, issuelinks: [],
         },
+        changelog: { histories: [] },
       });
       return { status: 201, body: { id: String(++seq), key } };
     },
@@ -88,12 +102,16 @@ export function memoryJira(w: MemoryWorld): JiraPort {
       return { status: 201, body: {} };
     },
     async transitions() {
-      return { status: 200, body: { transitions: [{ id: '21', to: { statusCategory: { key: 'indeterminate' } } }, { id: '31', to: { statusCategory: { key: 'done' } } }] } };
+      return { status: 200, body: { transitions: [{ id: '11', to: { statusCategory: { key: 'new' } } }, { id: '21', to: { statusCategory: { key: 'indeterminate' } } }, { id: '31', to: { statusCategory: { key: 'done' } } }] } };
     },
     async transition(key, id) {
       const i = w.issues.find((x) => x.key === key);
       if (!i) return { status: 404, body: null };
-      i.fields.status = { statusCategory: { key: id === '31' ? 'done' : 'indeterminate' } };
+      const cat = id === '31' ? 'done' : id === '21' ? 'indeterminate' : 'new';
+      const from = i.fields.status?.id ?? MEMORY_STATUS.new;
+      const to = MEMORY_STATUS[cat];
+      i.fields.status = { id: to, statusCategory: { key: cat } };
+      ((i.changelog ??= {}).histories ??= []).push({ items: [{ field: 'status', from, to }] });
       return { status: 204, body: null };
     },
     async createProject(key, name) {

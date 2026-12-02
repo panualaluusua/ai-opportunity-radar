@@ -29,7 +29,11 @@ export interface JiraProject {
 
 export interface JiraPort {
   /** POST /rest/api/3/search/jql (token paging). */
-  search(jql: string, fields: string[], maxResults: number, nextPageToken?: string): Promise<HttpResult<SearchPage>>;
+  search(jql: string, fields: string[], maxResults: number, nextPageToken?: string, expand?: string): Promise<HttpResult<SearchPage>>;
+  /** Status id → status category key, for reading status history without status names. */
+  statusCategories(): Promise<HttpResult<Record<string, string>>>;
+  /** Links two issues with the "Relates" link type. */
+  linkIssues(fromKey: string, toKey: string): Promise<HttpResult<unknown>>;
   /** Projects the user can browse. */
   listProjects(): Promise<HttpResult<JiraProject[]>>;
   issueTypes(projectKey: string): Promise<HttpResult<Array<{ id: string; name: string; untranslatedName?: string; hierarchyLevel?: number }>>>;

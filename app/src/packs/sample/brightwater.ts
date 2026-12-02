@@ -283,6 +283,94 @@ const NOISE: Array<[role: string, summary: string, text: string]> = [
   ['procurement', 'Sample order for new packaging', 'Order samples of recycled packaging for testing.'],
 ];
 
+// "Diamond" cross-functional patterns: one request travels through three teams and often comes back (rework).
+// Each chain is one case; its tickets in the three projects are linked to each other.
+interface ChainPattern {
+  id: string;
+  chains: number;
+  rework: number; // share of tickets reopened
+  steps: Array<{ role: string; summary: string; text: string; effort: [number, number] }>;
+  slots: Record<string, readonly string[]>;
+  teams: readonly string[];
+}
+
+const CUSTOMERS = ['Nordlake Retail', 'Hillcrest Foods', 'Stonebridge Hotels', 'Arctic Marine', 'Fenwick Pharmacies', 'Brightline Gyms', 'Oakmoor Schools', 'Silverpine Clinics'];
+const DEALS = Array.from({ length: 40 }, (_, i) => `D-${4410 + i * 7}`);
+const ORDERS = Array.from({ length: 40 }, (_, i) => `SO-${88120 + i * 13}`);
+
+const CHAINS: ChainPattern[] = [
+  {
+    id: 'D1-commission', chains: 13, rework: 0.4, teams: ['Sales'],
+    slots: { deal: DEALS, customer: CUSTOMERS },
+    steps: [
+      { role: 'sales', effort: [20, 40], summary: 'Commission wrong for deal {deal} ({customer})', text: 'Commission for deal {deal} with {customer} does not match the signed contract: the discount was not deducted. Please correct the commission. Forwarded to Finance for recalculation.' },
+      { role: 'finance', effort: [30, 60], summary: 'Recalculate commission for deal {deal}', text: 'Sales Operations reports a wrong commission for deal {deal}. Recalculated the commission from the contract; payroll must pay the corrected commission, sent to People (payroll).' },
+      { role: 'hr', effort: [20, 45], summary: 'Payroll correction: commission for deal {deal}', text: 'Finance sent a corrected commission for deal {deal}. Payroll correction in the next run; sent back to Sales Operations to confirm the commission amount with the rep.' },
+    ],
+  },
+  {
+    id: 'D2-customer-return', chains: 10, rework: 0.3, teams: ['Customer Service'],
+    slots: { order: ORDERS, customer: CUSTOMERS, supplier: SUPPLIERS },
+    steps: [
+      { role: 'sales', effort: [15, 35], summary: 'Customer return and refund for order {order} ({customer})', text: '{customer} returned damaged goods from order {order} and asks for a refund. Return accepted; Procurement must claim the faulty goods back from the supplier before Finance refunds.' },
+      { role: 'procurement', effort: [30, 60], summary: 'Supplier claim for returned goods, order {order}', text: 'Customer return for order {order}: damaged goods from {supplier}. Claim a credit from the supplier for the returned goods, then Finance can refund the customer.' },
+      { role: 'finance', effort: [20, 40], summary: 'Refund and credit note for returned order {order}', text: 'Returned goods on order {order}: issue the credit note and refund the customer once the supplier credit is confirmed. Refund amount differs from the return form, sent back to Sales Operations.' },
+    ],
+  },
+];
+
+function fromChains(r: () => number, c: ChainPattern): SampleTicket[] {
+  const out: SampleTicket[] = [];
+  const used = new Set<string>();
+  for (let n = 0; n < c.chains; n++) {
+    // One set of slot values per chain (same deal/order in all three tickets).
+    const values: Record<string, string> = {};
+    for (let guard = 0; guard < 100; guard++) {
+      for (const [k, xs] of Object.entries(c.slots)) values[k] = pick(r, xs);
+      const caseId = values.deal ?? values.order;
+      if (!used.has(caseId)) {
+        used.add(caseId);
+        break;
+      }
+    }
+    const fixed = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, [v] as const]));
+    const start = dateBetween(r, FROM, '2026-11-20');
+    const team = pick(r, c.teams);
+    c.steps.forEach((st, i) => {
+      const reported = new Date(Date.parse(start + 'T00:00:00Z') + i * (1 + Math.floor(r() * 3)) * 86400000).toISOString().slice(0, 10);
+      out.push({
+        role: st.role,
+        summary: fill(r, st.summary, fixed),
+        text: fill(r, st.text, fixed),
+        reported,
+        requestingTeam: i === 0 ? team : c.steps[i - 1].role === 'sales' ? 'Sales' : c.steps[i - 1].role === 'finance' ? 'Finance' : c.steps[i - 1].role === 'procurement' ? 'Procurement' : 'People',
+        state: r() < 0.85 ? 'done' : 'in-progress',
+        effortMinutes: Math.round((st.effort[0] + r() * (st.effort[1] - st.effort[0])) / 5) * 5,
+        pattern: c.id,
+        chain: `${c.id}-${String(n + 1).padStart(2, '0')}`,
+      });
+    });
+  }
+  // Exactly round(rework × tickets) done tickets are reopened (counted, so the card can show it precisely).
+  const want = Math.round(c.rework * out.length);
+  const done = out.filter((t) => t.state === 'done');
+  for (let i = 0; i < want && done.length; i++) done.splice(Math.floor(r() * done.length), 1)[0].reopened = true;
+  return out;
+}
+
+const SALES_NOISE: Array<[summary: string, text: string]> = [
+  ['CRM duplicate accounts for Nordlake Retail', 'Two customer accounts exist for the same company in the CRM.'],
+  ['Price list update for Q1', 'Publish the new price list to the sales team.'],
+  ['Trade fair booth booking', 'Book a booth for the spring logistics trade fair.'],
+  ['Sales dashboard shows wrong region', 'The regional sales dashboard groups Denmark under Sweden.'],
+  ['Contract template in German', 'Need the standard sales contract template in German.'],
+  ['Lead routing rule for webinar leads', 'Webinar leads should go to the inside sales team.'],
+  ['Customer reference case approval', 'Approve a customer reference case for the website.'],
+  ['Territory change for two accounts', 'Move two accounts to the northern territory.'],
+  ['Quote approval for large discount', 'A quote with 25 % discount needs approval.'],
+  ['Demo environment reset', 'Reset the product demo environment before a customer visit.'],
+];
+
 function fromPattern(r: () => number, p: Pattern): SampleTicket[] {
   const out: SampleTicket[] = [];
   const seen = new Set<string>();
@@ -318,6 +406,15 @@ export function buildBrightwaterSet(seed = 20261202): SampleSet {
       state: r() < 0.8 ? 'done' : 'open', effortMinutes: Math.round((15 + r() * 60) / 5) * 5, pattern: null,
     });
   }
+  // Diamond chains and the sales queue use their own random stream, so the tickets above stay identical.
+  const r2 = rng(seed + 1);
+  tickets.push(...CHAINS.flatMap((c) => fromChains(r2, c)));
+  for (const [summary, text] of SALES_NOISE) {
+    tickets.push({
+      role: 'sales', summary, text, reported: dateBetween(r2, FROM, TO), requestingTeam: pick(r2, ['Sales', 'Marketing', 'Customer Service']),
+      state: r2() < 0.8 ? 'done' : 'open', effortMinutes: Math.round((15 + r2() * 45) / 5) * 5, pattern: null,
+    });
+  }
   // Interleave by date so projects look like real queues.
   tickets.sort((a, b) => a.reported.localeCompare(b.reported) || a.summary.localeCompare(b.summary));
   return {
@@ -328,9 +425,10 @@ export function buildBrightwaterSet(seed = 20261202): SampleSet {
       { role: 'hr', defaultKey: 'PPL', name: 'People (HR)' },
       { role: 'finance', defaultKey: 'FIN', name: 'Finance' },
       { role: 'procurement', defaultKey: 'PROC', name: 'Procurement' },
+      { role: 'sales', defaultKey: 'SAL', name: 'Sales Operations' },
     ],
     tickets,
   };
 }
 
-export const PLANTED_PATTERNS = [...new Set(PATTERNS.map((p) => p.id))];
+export const PLANTED_PATTERNS = [...new Set([...PATTERNS.map((p) => p.id), ...CHAINS.map((c) => c.id)])];

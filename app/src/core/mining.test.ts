@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { adfToText, carryOver, mine, toMinedTicket } from './mining';
 import { evidenceScore, levelFor, monthsSpanned } from './card';
-import { asJiraIssues } from './sampleData';
+import { asJiraIssues, MEMORY_STATUS_CATEGORIES } from './sampleData';
 import { buildBrightwaterSet } from '../packs/sample/brightwater';
 import { businessPack } from '../packs/business';
 
 const SITE = 'https://example.atlassian.net';
 const set = buildBrightwaterSet();
 const issues = asJiraIssues(set);
-const tickets = issues.map((i) => toMinedTicket(i, SITE));
+const tickets = issues.map((i) => toMinedTicket(i, SITE, MEMORY_STATUS_CATEGORIES));
 const result = mine('run-1', tickets, businessPack);
 
 describe('parsing', () => {
@@ -33,7 +33,7 @@ describe('parsing', () => {
 
 describe('cards from the sample set', () => {
   it('makes one card per planted pattern, each citing only counted tickets', () => {
-    expect(result.cards).toHaveLength(10);
+    expect(result.cards).toHaveLength(12);
     expect(result.ticketsRead).toBe(set.tickets.length);
     for (const c of result.cards) {
       expect(c.volume.tickets).toBe(c.ticketKeys.length);
@@ -47,8 +47,8 @@ describe('cards from the sample set', () => {
   });
   it('finds both cross-functional patterns with examples from each side', () => {
     const cross = result.cards.filter((c) => c.crossFunctional);
-    expect(cross.map((c) => c.projects.map((p) => p.key).sort().join('+')).sort()).toEqual(['FIN+PROC', 'ITS+PPL']);
-    for (const c of cross) {
+    expect(cross.map((c) => c.projects.map((p) => p.key).sort().join('+')).sort()).toEqual(['FIN+PPL+SAL', 'FIN+PROC', 'FIN+PROC+SAL', 'ITS+PPL']);
+    for (const c of cross.filter((x) => x.projects.length === 2)) {
       expect(new Set(c.examples.map((e) => e.project)).size).toBe(2);
       expect(c.level.id).toBe('org');
     }
@@ -60,12 +60,25 @@ describe('cards from the sample set', () => {
     expect(kinds).toContain('document');
     expect(kinds).toContain('analysis');
     expect(kinds).toContain('onboarding');
-    expect(Object.keys(byKind)).toHaveLength(10);
+    expect(Object.keys(byKind)).toHaveLength(12);
   });
   it('ranks by Evidence Score and puts a cross-functional card near the top', () => {
     const scores = result.cards.map((c) => c.evidence.score);
     expect([...scores].sort((a, b) => b - a)).toEqual(scores);
     expect(result.cards.slice(0, 3).some((c) => c.crossFunctional)).toBe(true);
+  });
+  it('counts hand-offs, cases, the usual path and rework from links and status history', () => {
+    const d1 = result.cards.find((c) => c.projects.length === 3 && c.projects.some((p) => p.key === 'PPL'))!;
+    expect(d1.volume.tickets).toBe(39);
+    expect(d1.flow).toEqual({ handoffs: 26, chains: 13, path: ['SAL', 'FIN', 'PPL'], reworkTickets: 16, reworkShare: 0.41 });
+    expect(d1.evidence.reach.points).toBe(25);
+    expect(d1.evidence.reach.detail).toContain('26 hand-offs');
+    const d2 = result.cards.find((c) => c.projects.some((p) => p.key === 'PROC') && c.projects.length === 3)!;
+    expect(d2.flow.path).toEqual(['SAL', 'PROC', 'FIN']);
+    expect(d2.flow.reworkTickets).toBe(9);
+    const single = result.cards.find((c) => !c.crossFunctional)!;
+    expect(single.flow).toMatchObject({ handoffs: 0, chains: 0, path: [], reworkTickets: 0 });
+    for (const c of result.cards) expect(c.automationPotential).toBeGreaterThan(0);
   });
   it('shows effort only from logged time', () => {
     const c = result.cards[0];
@@ -88,7 +101,8 @@ describe('score and helpers', () => {
   it('gives reach points only for crossing teams', () => {
     const base = { tickets: 20, share: 0.05, perMonth: 3, solutionFit: 0.9, solutionLabel: 'x', cohesion: 0.3 };
     expect(evidenceScore({ ...base, projects: 1, teams: 1 }).reach.points).toBe(0);
-    expect(evidenceScore({ ...base, projects: 2, teams: 6 }).reach.points).toBe(25);
+    expect(evidenceScore({ ...base, projects: 2, teams: 6 }).reach.points).toBe(18);
+    expect(evidenceScore({ ...base, projects: 3, teams: 6 }).reach.points).toBe(25);
   });
   it('picks the widest matching level', () => {
     expect(levelFor(businessPack, 2, 1).id).toBe('org');

@@ -2,7 +2,7 @@
 // One step per call keeps every resolver call far below 25 s; each step re-checks what exists, so retrying is safe.
 // The UI shows the plan and asks the person to confirm before the first step (rule 3). Audit: ids only (rules 4, 5).
 import {
-  planSampleSteps, statusCategoryFor, stepTickets, ticketIssueFields, ticketWorklog, type SampleSet, type SampleStep, type SampleTicket,
+  chainLinks, planSampleSteps, statusCategoryFor, stepTickets, ticketIssueFields, ticketWorklog, type SampleSet, type SampleStep, type SampleTicket,
 } from '../core/sampleData';
 import { guarded, must, ServiceError, type Env, type JiraProject, type Outcome } from './ports';
 
@@ -16,7 +16,7 @@ export interface SampleTargetRole {
 export interface SamplePlan {
   setName: string;
   roles: Array<SampleTargetRole & { exists: boolean }>;
-  steps: Array<SampleStep | { id: string; role: string; label: string; createProject: true }>;
+  steps: Array<SampleStep | { id: string; role: string; label: string; createProject: true } | { id: 'links'; label: string; links: number }>;
   ticketsToCreate: number;
 }
 
@@ -37,13 +37,20 @@ function checkTargets(set: SampleSet, raw: unknown): SampleTargetRole[] {
   });
 }
 
-async function summaries(env: Env, projectKey: string): Promise<Map<string, { key: string; category: string }>> {
-  const out = new Map<string, { key: string; category: string }>();
+type Existing = { key: string; category: string; links: string[] };
+
+async function summaries(env: Env, projectKey: string): Promise<Map<string, Existing>> {
+  const out = new Map<string, Existing>();
   let token: string | undefined;
   for (let i = 0; i < 10; i++) {
-    const page = must(await env.jira.search(`project = "${projectKey}" ORDER BY key ASC`, ['summary', 'status'], 100, token), `Reading Jira project ${projectKey}`);
+    const page = must(await env.jira.search(`project = "${projectKey}" ORDER BY key ASC`, ['summary', 'status', 'issuelinks'], 100, token), `Reading Jira project ${projectKey}`);
     // Compare summaries in code: JQL `summary ~` is fuzzy (caused duplicates in Fifteen Days).
-    for (const i of page.issues) out.set(i.fields.summary ?? '', { key: i.key, category: i.fields.status?.statusCategory?.key ?? '' });
+    for (const i of page.issues)
+      out.set(i.fields.summary ?? '', {
+        key: i.key,
+        category: i.fields.status?.statusCategory?.key ?? '',
+        links: (i.fields.issuelinks ?? []).map((l) => l.outwardIssue?.key ?? l.inwardIssue?.key ?? '').filter(Boolean),
+      });
     token = page.nextPageToken;
     if (page.isLast || !token) break;
   }
@@ -71,21 +78,33 @@ export async function samplePlan(env: Env, set: SampleSet, targets: unknown): Pr
     const steps = [
       ...t.filter((x) => !existing.has(x.key)).map((x) => ({ id: `project:${x.role}`, role: x.role, label: `Create Jira project ${x.key} "${x.name}"`, createProject: true as const })),
       ...planSampleSteps(set, have),
+      ...(chainLinks(set).length ? [{ id: 'links' as const, label: `Link the ${chainLinks(set).length} hand-offs between teams`, links: chainLinks(set).length }] : []),
     ];
     const ticketsToCreate = planSampleSteps(set, have).reduce((n, s) => n + s.tickets.length - s.existing, 0);
     return { setName: set.company, roles: t.map((x) => ({ ...x, exists: existing.has(x.key) })), steps, ticketsToCreate };
   });
 }
 
-async function moveTo(env: Env, key: string, current: string, t: SampleTicket): Promise<boolean> {
-  const want = statusCategoryFor(t.state);
-  if (!want || current === want) return false;
+async function moveToCategory(env: Env, key: string, want: string): Promise<boolean> {
   const r = await env.jira.transitions(key);
   const tr = r.body?.transitions.find((x) => x.to?.statusCategory?.key === want);
   if (!tr) return false; // the workflow has no such transition: keep the status
   const moved = await env.jira.transition(key, tr.id);
   if (moved.status >= 400) throw new ServiceError(`Moving ${key} failed (status ${moved.status}).`);
   return true;
+}
+
+async function moveTo(env: Env, key: string, current: string, t: SampleTicket): Promise<boolean> {
+  const want = statusCategoryFor(t.state);
+  if (!want || current === want) return false;
+  return moveToCategory(env, key, want);
+}
+
+/** Rework: close, reopen, close again, so the status history shows the ticket came back. Only for new tickets. */
+async function closeWithRework(env: Env, key: string): Promise<void> {
+  if (!(await moveToCategory(env, key, 'done'))) return;
+  if (!(await moveToCategory(env, key, 'indeterminate'))) return;
+  await moveToCategory(env, key, 'done');
 }
 
 export interface SampleStepResult {
@@ -102,7 +121,31 @@ export async function runSampleStep(env: Env, set: SampleSet, targets: unknown, 
     const id = String(stepId ?? '');
     const res: SampleStepResult = { step: id, created: [], completed: [], skipped: 0 };
     const pm = id.match(/^project:([a-z]+)$/);
-    if (pm) {
+    if (id === 'links') {
+      const keyOf = new Map<number, string>();
+      const linksOf = new Map<string, string[]>();
+      for (const x of t) {
+        const have = await summaries(env, x.key);
+        set.tickets.forEach((tk, i) => {
+          const e = tk.role === x.role ? have.get(tk.summary) : undefined;
+          if (e) {
+            keyOf.set(i, e.key);
+            linksOf.set(e.key, e.links);
+          }
+        });
+      }
+      for (const [a, b] of chainLinks(set)) {
+        const ka = keyOf.get(a);
+        const kb = keyOf.get(b);
+        if (!ka || !kb) continue; // a ticket step has not run yet; the plan runs links last
+        if (linksOf.get(ka)?.includes(kb)) {
+          res.skipped++;
+          continue;
+        }
+        must(await env.jira.linkIssues(ka, kb), `Linking ${ka} and ${kb}`);
+        res.created.push(`${ka}>${kb}`);
+      }
+    } else if (pm) {
       const target = t.find((x) => x.role === pm[1]);
       if (!target) throw new ServiceError(`Unknown sample step: ${id}`);
       if ((await projects(env)).some((p) => p.key === target.key)) {
@@ -131,7 +174,8 @@ export async function runSampleStep(env: Env, set: SampleSet, targets: unknown, 
         const created = must(await env.jira.createIssue(ticketIssueFields(ticket, target.key, type.id)), `Creating "${ticket.summary}"`);
         const wl = ticketWorklog(ticket);
         if (wl) await env.jira.addWorklog(created.key, wl); // best effort: a missing worklog only hides effort
-        await moveTo(env, created.key, 'new', ticket);
+        if (ticket.reopened) await closeWithRework(env, created.key);
+        else await moveTo(env, created.key, 'new', ticket);
         res.created.push(created.key);
       }
     }

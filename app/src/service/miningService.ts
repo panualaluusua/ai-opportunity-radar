@@ -2,7 +2,7 @@
 // (up to 900 s), never in a 25 s resolver or a 55 s Rovo action. Progress and results live in Forge Storage.
 // Rule 2: the consumer reads Jira as the user who started the run (asUser in the Forge layer).
 // Rule 5: the run record keeps who, when, which projects and which ticket keys were read.
-import { carryOver, mine, MINING_FIELDS, toMinedTicket } from '../core/mining';
+import { carryOver, mine, MINING_EXPAND, MINING_FIELDS, toMinedTicket } from '../core/mining';
 import type { IdeaCard, MinedTicket } from '../core/card';
 import { guarded, must, ServiceError, type Env, type Outcome } from './ports';
 
@@ -100,13 +100,15 @@ export async function processMining(env: Env, runId: string): Promise<MiningRun 
   try {
     await save({ status: 'fetching', fetched: 0 });
     const site = await env.siteUrl();
+    // Status categories let the miner spot reopened tickets (rework) without matching localised status names.
+    const cats = (await env.jira.statusCategories()).body ?? {};
     const jql = `project in (${run.projects.map((k) => `"${k}"`).join(', ')}) ORDER BY created DESC`;
     const tickets: MinedTicket[] = [];
     let token: string | undefined;
     let partial = false;
     for (;;) {
-      const page = must(await env.jira.search(jql, MINING_FIELDS, PAGE, token), 'Reading Jira tickets');
-      tickets.push(...page.issues.map((i) => toMinedTicket(i, site)));
+      const page = must(await env.jira.search(jql, MINING_FIELDS, PAGE, token, MINING_EXPAND), 'Reading Jira tickets');
+      tickets.push(...page.issues.map((i) => toMinedTicket(i, site, cats)));
       await save({ fetched: tickets.length });
       token = page.nextPageToken;
       if (page.isLast || !token || !page.issues.length) break;

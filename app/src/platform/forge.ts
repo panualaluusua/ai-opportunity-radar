@@ -20,12 +20,25 @@ const confluenceReq = (path: ReturnType<typeof route>, init: RequestInit = {}) =
   api.asUser().requestConfluence(path, { headers: JSON_HEADERS, ...init } as never);
 
 export const forgeJira: JiraPort = {
-  async search(jql, fields, maxResults, nextPageToken) {
+  async search(jql, fields, maxResults, nextPageToken, expand) {
     const res = await jira(route`/rest/api/3/search/jql`, {
       method: 'POST',
-      body: JSON.stringify({ jql, fields, maxResults, ...(nextPageToken ? { nextPageToken } : {}) }),
+      body: JSON.stringify({ jql, fields, maxResults, ...(nextPageToken ? { nextPageToken } : {}), ...(expand ? { expand } : {}) }),
     });
     return result<SearchPage>(res);
+  },
+  async statusCategories() {
+    const r = await result<Array<{ id: string; statusCategory?: { key?: string } }>>(await jira(route`/rest/api/3/status`));
+    if (!r.body) return { status: r.status, body: null };
+    return { status: 200, body: Object.fromEntries(r.body.map((s) => [s.id, s.statusCategory?.key ?? ''])) };
+  },
+  async linkIssues(fromKey, toKey) {
+    return result(
+      await jira(route`/rest/api/3/issueLink`, {
+        method: 'POST',
+        body: JSON.stringify({ type: { name: 'Relates' }, outwardIssue: { key: toKey }, inwardIssue: { key: fromKey } }),
+      }),
+    );
   },
   async listProjects() {
     const out: JiraProject[] = [];

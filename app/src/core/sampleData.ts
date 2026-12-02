@@ -17,6 +17,13 @@ export interface SampleTicket {
   effortMinutes?: number;
   /** Ground truth for tests only; never written to Jira. */
   pattern: string | null;
+  /**
+   * Cross-team case this ticket belongs to: tickets with the same chain id are one request handed from team to team.
+   * The loader links them in Jira ("Relates"); the miner counts those links as hand-offs.
+   */
+  chain?: string;
+  /** Closed, reopened and closed again (rework). The loader makes that status history in Jira. */
+  reopened?: boolean;
 }
 
 export interface SampleProjectRole {
@@ -143,28 +150,63 @@ export function stepTickets(set: SampleSet, stepId: string): { role: Role; ticke
   return part.length ? { role: m[1], tickets: part } : undefined;
 }
 
+/** Status ids used by the in-memory Jira and `asJiraIssues` (real sites map their own ids via /rest/api/3/status). */
+export const MEMORY_STATUS = { new: '1', indeterminate: '3', done: '5' } as const;
+export const MEMORY_STATUS_CATEGORIES: Record<string, string> = { '1': 'new', '3': 'indeterminate', '5': 'done' };
+
+/** Pairs of ticket indexes to link: consecutive tickets of each chain (one request handed from team to team). */
+export function chainLinks(set: SampleSet): Array<[number, number]> {
+  const byChain = new Map<string, number[]>();
+  set.tickets.forEach((t, i) => t.chain && byChain.set(t.chain, [...(byChain.get(t.chain) ?? []), i]));
+  const out: Array<[number, number]> = [];
+  for (const idx of byChain.values()) {
+    const sorted = [...idx].sort((a, b) => set.tickets[a].reported.localeCompare(set.tickets[b].reported) || a - b);
+    for (let i = 1; i < sorted.length; i++) out.push([sorted[i - 1], sorted[i]]);
+  }
+  return out;
+}
+
 /**
- * The sample set as Jira would return it after loading (keys numbered per project in set order). Used by tests and
- * the local UI preview so they exercise the same parsing path as a live mining run.
+ * The sample set as Jira would return it after loading (keys numbered per project in set order, chain tickets
+ * linked, reopened tickets with a done → in progress → done history). Used by tests and the local UI preview so
+ * they exercise the same parsing path as a live mining run.
  */
 export function asJiraIssues(set: SampleSet, keys?: Record<Role, string>) {
   const counter = new Map<string, number>();
-  return set.tickets.map((t) => {
+  const keyOf: string[] = [];
+  const issues = set.tickets.map((t, idx) => {
     const role = set.roles.find((r) => r.role === t.role)!;
     const pk = keys?.[t.role] ?? role.defaultKey;
     const n = (counter.get(pk) ?? 0) + 1;
     counter.set(pk, n);
+    keyOf[idx] = `${pk}-${n}`;
     const fields = ticketIssueFields(t, pk, '1');
+    const cat = statusCategoryFor(t.state) ?? 'new';
+    const S = MEMORY_STATUS;
+    const hist = (from: string, to: string) => ({ items: [{ field: 'status', from, to }] });
+    const histories =
+      t.state === 'done'
+        ? [hist(S.new, S.done), ...(t.reopened ? [hist(S.done, S.indeterminate), hist(S.indeterminate, S.done)] : [])]
+        : t.state === 'in-progress'
+          ? [hist(S.new, S.indeterminate)]
+          : [];
     return {
-      key: `${pk}-${n}`,
+      key: keyOf[idx],
       fields: {
         summary: t.summary,
         description: fields.description,
         project: { key: pk, name: role.name },
         created: '2026-12-03T09:00:00.000+0000',
-        status: { statusCategory: { key: statusCategoryFor(t.state) ?? 'new' } },
+        status: { id: S[cat as keyof typeof S], statusCategory: { key: cat } },
         timespent: t.effortMinutes ? t.effortMinutes * 60 : null,
+        issuelinks: [] as Array<{ outwardIssue?: { key: string }; inwardIssue?: { key: string } }>,
       },
+      changelog: { histories },
     };
   });
+  for (const [a, b] of chainLinks(set)) {
+    issues[a].fields.issuelinks.push({ outwardIssue: { key: keyOf[b] } });
+    issues[b].fields.issuelinks.push({ inwardIssue: { key: keyOf[a] } });
+  }
+  return issues;
 }

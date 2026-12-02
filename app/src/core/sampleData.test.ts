@@ -8,11 +8,10 @@ describe('Brightwater sample set', () => {
   it('is deterministic', () => {
     expect(buildBrightwaterSet()).toEqual(set);
   });
-  it('has ~300 tickets in four project roles with 10 planted patterns', () => {
-    expect(set.tickets.length).toBeGreaterThanOrEqual(290);
-    expect(set.tickets.length).toBeLessThanOrEqual(360);
-    expect(new Set(set.tickets.map((t) => t.role))).toEqual(new Set(['it', 'hr', 'finance', 'procurement']));
-    expect(PLANTED_PATTERNS).toHaveLength(10);
+  it('has ~380 tickets in five project roles with 12 planted patterns', () => {
+    expect(set.tickets.length).toBe(381);
+    expect(new Set(set.tickets.map((t) => t.role))).toEqual(new Set(['it', 'hr', 'finance', 'procurement', 'sales']));
+    expect(PLANTED_PATTERNS).toHaveLength(12);
     const p1 = set.tickets.filter((t) => t.pattern === 'P1-password-reset');
     expect(p1).toHaveLength(38);
   });
@@ -22,7 +21,7 @@ describe('Brightwater sample set', () => {
     expect(roles('P5-invoice-no-po')).toEqual(new Set(['finance', 'procurement']));
   });
   it('has unique summaries per project and dates in the window', () => {
-    for (const role of ['it', 'hr', 'finance', 'procurement']) {
+    for (const role of ['it', 'hr', 'finance', 'procurement', 'sales']) {
       const s = set.tickets.filter((t) => t.role === role).map((t) => t.summary);
       expect(new Set(s).size).toBe(s.length);
     }
@@ -39,6 +38,20 @@ describe('Brightwater sample set', () => {
     expect(f).not.toMatch(/P\d+-/);
     expect(ticketWorklog(t)?.started.startsWith(t.reported)).toBe(true);
   });
+});
+
+it('plants two three-team chains with linked hand-offs and counted rework', async () => {
+  const { chainLinks } = await import('./sampleData');
+  const d1 = set.tickets.filter((t) => t.pattern === 'D1-commission');
+  expect(d1).toHaveLength(39);
+  expect(new Set(d1.map((t) => t.role))).toEqual(new Set(['sales', 'finance', 'hr']));
+  expect(new Set(d1.map((t) => t.chain)).size).toBe(13);
+  expect(d1.filter((t) => t.reopened)).toHaveLength(16); // 40 %
+  const d2 = set.tickets.filter((t) => t.pattern === 'D2-customer-return');
+  expect(new Set(d2.map((t) => t.role))).toEqual(new Set(['sales', 'procurement', 'finance']));
+  expect(d2.filter((t) => t.reopened)).toHaveLength(9); // 30 %
+  expect(chainLinks(set)).toHaveLength(13 * 2 + 10 * 2);
+  for (const [a, b] of chainLinks(set)) expect(set.tickets[a].chain).toBe(set.tickets[b].chain);
 });
 
 describe('step plan', () => {

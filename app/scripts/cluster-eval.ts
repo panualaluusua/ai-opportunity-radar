@@ -28,6 +28,6 @@ for (const th of ths.length ? ths : [0.1, 0.15, 0.2, 0.25, 0.3]) {
     lines.push(`  ${p.padEnd(28)} recall ${recall.toFixed(2)} purity ${purity.toFixed(2)} (${hit}/${total}, group ${bestG.length})`);
   }
   const noisy = groups.filter((g) => g.filter((x) => pat(x) === 'noise').length / g.length > 0.5);
-  console.log(`threshold ${th}: ${groups.length} groups ≥ ${businessPack.minCardSize}, ${ok}/10 patterns good, ${noisy.length} noise groups`);
+  console.log(`threshold ${th}: ${groups.length} groups ≥ ${businessPack.minCardSize}, ${ok}/${set.tickets.filter((t, i, a) => t.pattern && a.findIndex((x) => x.pattern === t.pattern) === i).length} patterns good, ${noisy.length} noise groups`);
   if (ths.length) console.log(lines.join('\n'));
 }
