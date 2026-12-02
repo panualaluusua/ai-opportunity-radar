@@ -136,3 +136,13 @@ export function cohesion(group: string[], vecs: Map<string, Vec>): number {
     }
   return s / c;
 }
+
+/** Terms present in at least `share` of the group's tickets, most shared first (the group's "shared core"). */
+export function coreTerms(group: string[], vecs: Map<string, Vec>, share: number): Array<{ term: string; share: number }> {
+  const c = new Map<string, number>();
+  for (const id of group) for (const t of vecs.get(id)!.keys()) c.set(t, (c.get(t) ?? 0) + 1);
+  return [...c.entries()]
+    .map(([term, n]) => ({ term, share: n / group.length }))
+    .filter((x) => x.share >= share)
+    .sort((a, b) => b.share - a.share || a.term.localeCompare(b.term));
+}

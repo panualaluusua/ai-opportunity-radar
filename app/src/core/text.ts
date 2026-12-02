@@ -55,3 +55,25 @@ export function features(summary: string, body: string, o: FeatureOptions = {}):
   add(tokens(body, o.synonyms), 1);
   return m;
 }
+
+/** Maps each stem to the word form used most often in the texts, so labels read "approved", not "approv". */
+export function surfaceForms(texts: string[], synonyms: Record<string, string> = {}): (term: string) => string {
+  const counts = new Map<string, Map<string, number>>();
+  for (const text of texts) {
+    let t = text.toLowerCase().replace(/[’']/g, '');
+    for (const [from, to] of Object.entries(synonyms)) t = t.split(from).join(to);
+    for (const w of t.split(/[^a-z0-9]+/)) {
+      if (w.length < 2) continue;
+      const s = stem(w);
+      const m = counts.get(s) ?? new Map<string, number>();
+      m.set(w, (m.get(w) ?? 0) + 1);
+      counts.set(s, m);
+    }
+  }
+  const best = (s: string) => {
+    const m = counts.get(s);
+    if (!m) return s;
+    return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
+  };
+  return (term) => term.split('_').map(best).join(' ');
+}

@@ -1,7 +1,7 @@
 // Quality check of the clustering engine on the planted sample set: per pattern, the best cluster's recall and
 // purity, and clusters ≥ minSize that are mostly noise. Usage: npx tsx scripts/cluster-eval.ts [threshold...]
 import { buildBrightwaterSet } from '../src/packs/sample/brightwater';
-import { agglomerate, tfidf } from '../src/core/cluster';
+import { agglomerate, coreTerms, tfidf } from '../src/core/cluster';
 import { features } from '../src/core/text';
 import { businessPack } from '../src/packs/business';
 
@@ -10,7 +10,7 @@ const docs = set.tickets.map((t, i) => ({ id: String(i), features: features(t.su
 const vecs = tfidf(docs);
 const ths = process.argv.slice(2).map(Number);
 for (const th of ths.length ? ths : [0.1, 0.15, 0.2, 0.25, 0.3]) {
-  const groups = agglomerate(docs.map((d) => d.id), vecs, { threshold: th }).filter((g) => g.length >= businessPack.minCardSize);
+  const groups = agglomerate(docs.map((d) => d.id), vecs, { threshold: th }).filter((g) => g.length >= businessPack.minCardSize && coreTerms(g, vecs, businessPack.core.share).length >= businessPack.core.minTerms);
   const pat = (id: string) => set.tickets[Number(id)].pattern ?? 'noise';
   const lines: string[] = [];
   let ok = 0;

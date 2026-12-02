@@ -142,3 +142,29 @@ export function stepTickets(set: SampleSet, stepId: string): { role: Role; ticke
   const part = all.slice(Number(m[2]) * STEP_SIZE, (Number(m[2]) + 1) * STEP_SIZE);
   return part.length ? { role: m[1], tickets: part } : undefined;
 }
+
+/**
+ * The sample set as Jira would return it after loading (keys numbered per project in set order). Used by tests and
+ * the local UI preview so they exercise the same parsing path as a live mining run.
+ */
+export function asJiraIssues(set: SampleSet, keys?: Record<Role, string>) {
+  const counter = new Map<string, number>();
+  return set.tickets.map((t) => {
+    const role = set.roles.find((r) => r.role === t.role)!;
+    const pk = keys?.[t.role] ?? role.defaultKey;
+    const n = (counter.get(pk) ?? 0) + 1;
+    counter.set(pk, n);
+    const fields = ticketIssueFields(t, pk, '1');
+    return {
+      key: `${pk}-${n}`,
+      fields: {
+        summary: t.summary,
+        description: fields.description,
+        project: { key: pk, name: role.name },
+        created: '2026-12-03T09:00:00.000+0000',
+        status: { statusCategory: { key: statusCategoryFor(t.state) ?? 'new' } },
+        timespent: t.effortMinutes ? t.effortMinutes * 60 : null,
+      },
+    };
+  });
+}

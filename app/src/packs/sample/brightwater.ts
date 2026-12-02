@@ -138,6 +138,7 @@ const PATTERNS: Pattern[] = [
       'Expense report rejected: wrong cost centre. I do not know which cost centre to use for {team}.',
     ],
     slots,
+    teams: ['Sales', 'Field Service', 'Customer Service', 'Marketing', 'Logistics'],
   },
   {
     id: 'P7-bank-detail-change', role: 'finance', count: 11, effort: [30, 60], done: 0.9,
@@ -150,6 +151,7 @@ const PATTERNS: Pattern[] = [
       'Supplier says their bank details changed. Need call-back verification before updating the IBAN in the ERP.',
     ],
     slots,
+    teams: ['Finance'],
   },
   {
     id: 'P8-new-supplier', role: 'procurement', count: 18, effort: [45, 90], done: 0.7,
@@ -176,6 +178,7 @@ const PATTERNS: Pattern[] = [
       'Attached are offers from {supplier} and others for {item}. Need a quote comparison before approval.',
     ],
     slots,
+    teams: ['Warehouse', 'Logistics', 'Field Service'],
   },
   {
     id: 'P10-software-licence', role: 'it', count: 16, effort: [15, 30], done: 0.9,
@@ -189,6 +192,7 @@ const PATTERNS: Pattern[] = [
       'Requesting {sw} for a project in {team}. Is there a free licence available?',
     ],
     slots,
+    teams: ['Engineering', 'Marketing', 'Product', 'Finance'],
   },
 ];
 

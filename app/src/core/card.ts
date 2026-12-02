@@ -1,0 +1,216 @@
+// Idea cards and the automatic Evidence Score (slices 2–3). Pure TypeScript.
+// Constitution rule 1: every number on a card is counted from the tickets it cites; nothing is estimated.
+// Rule 4: cards carry teams and counts, never people.
+import { centralMembers, cohesion, coreTerms, topTerms, type Vec } from './cluster';
+import { solutionType, type TaxonomyPack } from './pack';
+
+export interface MinedTicket {
+  key: string;
+  projectKey: string;
+  projectName: string;
+  summary: string;
+  text: string;
+  /** ISO date of the request (description "Reported on:" line, else Jira created). */
+  reported: string;
+  requestingTeam: string | null;
+  statusCategory: string;
+  /** Logged handling time in minutes; null when nothing is logged. */
+  effortMinutes: number | null;
+  url: string;
+}
+
+export interface ScoreFactor {
+  points: number;
+  max: number;
+  /** Plain-language explanation of how the points were counted. */
+  detail: string;
+}
+
+export interface EvidenceScore {
+  score: number;
+  volume: ScoreFactor;
+  fit: ScoreFactor;
+  reach: ScoreFactor;
+}
+
+export interface CardHuman {
+  /** Name a person gave the card; null shows the generated title. */
+  title: string | null;
+  status: 'proposed' | 'approved' | 'rejected';
+  /** 1–5, set by a person. */
+  strategicFit: number | null;
+  /** 1–5 (5 = highest risk), set by a person. */
+  risk: number | null;
+  note: string;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  pilotBriefPageId: string | null;
+  publishedPageId: string | null;
+}
+
+export interface IdeaCard {
+  id: string;
+  runId: string;
+  kind: { id: string; label: string };
+  /** The most typical request in the group, as written by a requester. */
+  typicalRequest: string;
+  solution: { id: string; label: string; description: string; reason: string };
+  level: { id: string; label: string };
+  volume: { tickets: number; share: number; months: number; perMonth: number; first: string; last: string };
+  projects: Array<{ key: string; name: string; tickets: number }>;
+  requestingTeams: Array<{ name: string; tickets: number }>;
+  crossFunctional: boolean;
+  effort: { minutes: number; ticketsWithEffort: number; hoursPerMonth: number } | null;
+  examples: Array<{ key: string; summary: string; url: string; project: string }>;
+  ticketKeys: string[];
+  terms: string[];
+  /** Words most of the card's tickets share (why they were grouped), with the share of tickets using each. */
+  core: Array<{ term: string; share: number }>;
+  cohesion: number;
+  evidence: EvidenceScore;
+  human: CardHuman;
+}
+
+const round1 = (x: number) => Math.round(x * 10) / 10;
+
+/** Calendar months touched by the dates (inclusive), at least 1. */
+export function monthsSpanned(first: string, last: string): number {
+  const [y1, m1] = first.split('-').map(Number);
+  const [y2, m2] = last.split('-').map(Number);
+  return Math.max(1, (y2 - y1) * 12 + (m2 - m1) + 1);
+}
+
+export function kindFor(pack: TaxonomyPack, termWeights: Map<string, number>) {
+  let best: { kind: (typeof pack.kinds)[number]; score: number } | null = null;
+  for (const kind of pack.kinds) {
+    let s = 0;
+    for (const [t, w] of termWeights) {
+      const parts = t.split('_');
+      if (parts.some((p) => kind.keywords.some((k) => p === k || p.startsWith(k)))) s += w;
+    }
+    if (!best || s > best.score) best = { kind, score: s };
+  }
+  const total = [...termWeights.values()].reduce((a, b) => a + b, 0) || 1;
+  // A kind must explain a fair share of the group's vocabulary, otherwise a person classifies it.
+  return best && best.score / total >= 0.2 ? best.kind : null;
+}
+
+export function levelFor(pack: TaxonomyPack, projects: number, teams: number, solution?: string) {
+  for (const l of pack.levels) {
+    if (l.solutions && !(solution && l.solutions.includes(solution))) continue;
+    const set = l.minProjects !== undefined || l.minRequestingTeams !== undefined;
+    if (!set || (l.minProjects !== undefined && projects >= l.minProjects) || (l.minRequestingTeams !== undefined && teams >= l.minRequestingTeams))
+      return { id: l.id, label: l.label };
+  }
+  return { id: 'unknown', label: 'Unknown' };
+}
+
+/**
+ * Evidence Score 0–100 = volume (max 40) + fit (max 35) + cross-silo reach (max 25). Documented in
+ * specs/03-cards-score/spec.md; the card shows each factor with its explanation.
+ */
+export function evidenceScore(i: {
+  tickets: number;
+  share: number;
+  perMonth: number;
+  solutionFit: number;
+  solutionLabel: string;
+  cohesion: number;
+  projects: number;
+  teams: number;
+}): EvidenceScore {
+  const vol = Math.min(1, 0.7 * Math.min(1, Math.log(i.tickets) / Math.log(40)) + 0.3 * Math.min(1, i.share / 0.1));
+  const volume: ScoreFactor = {
+    points: Math.round(40 * vol),
+    max: 40,
+    detail: `${i.tickets} tickets (${Math.round(i.share * 100)} % of the tickets read, about ${round1(i.perMonth)} a month). Full points from 40 tickets or a 10 % share.`,
+  };
+  const coh = Math.min(1, i.cohesion / 0.35);
+  const fit: ScoreFactor = {
+    points: Math.round(35 * (0.6 * i.solutionFit + 0.4 * coh)),
+    max: 35,
+    detail: `Solution type "${i.solutionLabel}" (fit ${Math.round(i.solutionFit * 100)} %) and how alike the tickets are (${Math.round(coh * 100)} % of the similarity needed for full points).`,
+  };
+  const reachP = Math.min(1, (i.projects - 1) / 1);
+  const reachT = Math.min(1, (i.teams - 1) / 5);
+  const reach: ScoreFactor = {
+    points: Math.round(12.5 * reachP + 12.5 * reachT),
+    max: 25,
+    detail: `${i.projects} handling project${i.projects === 1 ? '' : 's'} and ${i.teams} requesting team${i.teams === 1 ? '' : 's'}. Work that crosses team lines scores higher.`,
+  };
+  return { score: volume.points + fit.points + reach.points, volume, fit, reach };
+}
+
+export const newHuman = (): CardHuman => ({
+  title: null, status: 'proposed', strategicFit: null, risk: null, note: '', decidedBy: null, decidedAt: null, pilotBriefPageId: null, publishedPageId: null,
+});
+
+const countBy = <T>(xs: T[], f: (x: T) => string | null) => {
+  const m = new Map<string, number>();
+  for (const x of xs) {
+    const k = f(x);
+    if (k) m.set(k, (m.get(k) ?? 0) + 1);
+  }
+  return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+};
+
+export function buildCard(
+  runId: string,
+  group: string[],
+  byKey: Map<string, MinedTicket>,
+  vecs: Map<string, Vec>,
+  totalTickets: number,
+  pack: TaxonomyPack,
+  display: (term: string) => string = (t) => t.replace(/_/g, ' '),
+): IdeaCard {
+  const tickets = group.map((k) => byKey.get(k)!);
+  const central = centralMembers(group, vecs);
+  const weights = new Map<string, number>();
+  for (const k of group) for (const [t, w] of vecs.get(k)!) weights.set(t, (weights.get(t) ?? 0) + w);
+  const kind = kindFor(pack, weights);
+  const k = kind ?? pack.fallback;
+  const sol = solutionType(pack, k.solution);
+  const dates = tickets.map((t) => t.reported).sort();
+  const months = monthsSpanned(dates[0], dates[dates.length - 1]);
+  const projects = countBy(tickets, (t) => t.projectKey).map(([key, n]) => ({ key, name: tickets.find((t) => t.projectKey === key)!.projectName, tickets: n }));
+  const teams = countBy(tickets, (t) => t.requestingTeam).map(([name, n]) => ({ name, tickets: n }));
+  const withEffort = tickets.filter((t) => t.effortMinutes !== null && t.effortMinutes > 0);
+  const minutes = withEffort.reduce((a, t) => a + (t.effortMinutes ?? 0), 0);
+  const coh = cohesion(group, vecs);
+  const typical = byKey.get(central[0].id)!.summary.replace(/\s*\([^)]*\)\s*$/, '');
+  // Examples: most typical first, at least one from each project so a cross-functional card shows both sides.
+  const examples: string[] = [];
+  for (const p of projects) {
+    const first = central.find((c) => byKey.get(c.id)!.projectKey === p.key);
+    if (first) examples.push(first.id);
+  }
+  for (const c of central) if (examples.length < 5 && !examples.includes(c.id)) examples.push(c.id);
+  examples.sort((a, b) => central.findIndex((c) => c.id === a) - central.findIndex((c) => c.id === b));
+  const perMonth = group.length / months;
+  return {
+    id: `card-${k.id}-${central[0].id}`,
+    runId,
+    kind: { id: k.id, label: k.label },
+    typicalRequest: typical,
+    solution: { id: sol.id, label: sol.label, description: sol.description, reason: k.reason },
+    level: levelFor(pack, projects.length, teams.length, sol.id),
+    volume: { tickets: group.length, share: group.length / totalTickets, months, perMonth: round1(perMonth), first: dates[0], last: dates[dates.length - 1] },
+    projects,
+    requestingTeams: teams,
+    crossFunctional: projects.length > 1,
+    effort: withEffort.length ? { minutes, ticketsWithEffort: withEffort.length, hoursPerMonth: round1(minutes / 60 / months) } : null,
+    examples: examples.slice(0, 5).map((id) => {
+      const t = byKey.get(id)!;
+      return { key: t.key, summary: t.summary, url: t.url, project: t.projectKey };
+    }),
+    ticketKeys: [...group].sort(),
+    terms: topTerms(group, vecs, 8).map(display),
+    core: coreTerms(group, vecs, pack.core.share).slice(0, 6).map((x) => ({ term: display(x.term), share: Math.round(x.share * 100) / 100 })),
+    cohesion: Math.round(coh * 1000) / 1000,
+    evidence: evidenceScore({
+      tickets: group.length, share: group.length / totalTickets, perMonth, solutionFit: sol.fit, solutionLabel: sol.label, cohesion: coh,
+      projects: projects.length, teams: teams.length,
+    }),
+    human: newHuman(),
+  };
+}

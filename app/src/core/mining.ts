@@ -1,0 +1,125 @@
+// Mining pipeline (slice 2), pure: Jira issue JSON → MinedTicket → groups → idea cards. The Forge layer only fetches
+// pages of issues and stores results; everything that decides what a card says lives here and is unit-tested.
+import { agglomerate, coreTerms, tfidf } from './cluster';
+import { buildCard, type IdeaCard, type MinedTicket } from './card';
+import type { TaxonomyPack } from './pack';
+import { features, surfaceForms } from './text';
+
+/** Fields the miner asks Jira for (keep small: one page of 100 issues must stay well under the payload limits). */
+export const MINING_FIELDS = ['summary', 'description', 'project', 'created', 'status', 'timespent'];
+
+interface AdfNode {
+  type?: string;
+  text?: string;
+  content?: AdfNode[];
+}
+
+/** Plain text from Atlassian Document Format (paragraphs and list items become lines). */
+export function adfToText(doc: unknown): string {
+  if (typeof doc === 'string') return doc;
+  const out: string[] = [];
+  const walk = (n: AdfNode, line: string[]): void => {
+    if (n.type === 'text' && n.text) line.push(n.text);
+    else if (n.type === 'hardBreak') line.push('\n');
+    for (const c of n.content ?? []) {
+      if (c.type === 'paragraph' || c.type === 'heading' || c.type === 'listItem' || c.type === 'codeBlock') {
+        const l: string[] = [];
+        walk(c, l);
+        out.push(l.join(''));
+      } else walk(c, line);
+    }
+  };
+  const top: string[] = [];
+  if (doc && typeof doc === 'object') walk(doc as AdfNode, top);
+  if (top.length) out.unshift(top.join(''));
+  return out.join('\n').trim();
+}
+
+export interface JiraIssue {
+  key: string;
+  fields: {
+    summary?: string;
+    description?: unknown;
+    project?: { key?: string; name?: string };
+    created?: string;
+    status?: { statusCategory?: { key?: string } };
+    timespent?: number | null;
+  };
+}
+
+const REPORTED = /^\s*Reported on:\s*(\d{4}-\d{2}-\d{2})\s*$/im;
+const TEAM = /^\s*Requesting team:\s*(.+?)\s*$/im;
+
+/**
+ * Jira issue → MinedTicket. Synthetic and imported data carry the request date in a "Reported on:" line (Jira cannot
+ * back-date `created`); otherwise `created` is used. Header lines are removed from the text used for grouping.
+ */
+export function toMinedTicket(issue: JiraIssue, siteUrl: string): MinedTicket {
+  const f = issue.fields;
+  const raw = adfToText(f.description);
+  const reported = raw.match(REPORTED)?.[1] ?? (f.created ?? '').slice(0, 10);
+  const team = raw.match(TEAM)?.[1] ?? null;
+  const text = raw
+    .split('\n')
+    .filter((l) => !REPORTED.test(l) && !TEAM.test(l) && !/^Synthetic demo ticket/i.test(l.trim()))
+    .join('\n')
+    .trim();
+  return {
+    key: issue.key,
+    projectKey: f.project?.key ?? issue.key.split('-')[0],
+    projectName: f.project?.name ?? f.project?.key ?? '',
+    summary: f.summary ?? '',
+    text,
+    reported,
+    requestingTeam: team,
+    statusCategory: f.status?.statusCategory?.key ?? '',
+    effortMinutes: typeof f.timespent === 'number' ? Math.round(f.timespent / 60) : null,
+    url: `${siteUrl.replace(/\/$/, '')}/browse/${issue.key}`,
+  };
+}
+
+export interface MiningResult {
+  cards: IdeaCard[];
+  /** Tickets read, and tickets that ended in no card (shown so the person sees what was left out). */
+  ticketsRead: number;
+  ungrouped: number;
+}
+
+/** Groups tickets and builds one card per group of at least `pack.minCardSize` tickets, best Evidence Score first. */
+export function mine(runId: string, tickets: MinedTicket[], pack: TaxonomyPack): MiningResult {
+  const byKey = new Map(tickets.map((t) => [t.key, t]));
+  const docs = tickets.map((t) => ({ id: t.key, features: features(t.summary, t.text, { synonyms: pack.synonyms }) }));
+  const vecs = tfidf(docs);
+  const groups = agglomerate(
+    docs.map((d) => d.id),
+    vecs,
+    { threshold: pack.threshold },
+  ).filter((g) => g.length >= pack.minCardSize && coreTerms(g, vecs, pack.core.share).length >= pack.core.minTerms);
+  const display = surfaceForms(tickets.map((t) => `${t.summary} ${t.text}`), pack.synonyms);
+  const cards = groups
+    .map((g) => buildCard(runId, g, byKey, vecs, tickets.length, pack, display))
+    .sort((a, b) => b.evidence.score - a.evidence.score || b.volume.tickets - a.volume.tickets);
+  const grouped = cards.reduce((n, c) => n + c.volume.tickets, 0);
+  return { cards, ticketsRead: tickets.length, ungrouped: tickets.length - grouped };
+}
+
+/**
+ * Keeps people's work when mining runs again: a new card that shares most of its tickets with an earlier card
+ * (Jaccard ≥ 0.5) takes over that card's id and human layer (scores, status, notes, pages).
+ */
+export function carryOver(previous: IdeaCard[], next: IdeaCard[]): IdeaCard[] {
+  const used = new Set<string>();
+  return next.map((c) => {
+    const mine = new Set(c.ticketKeys);
+    let best: { card: IdeaCard; j: number } | null = null;
+    for (const p of previous) {
+      if (used.has(p.id)) continue;
+      const inter = p.ticketKeys.filter((k) => mine.has(k)).length;
+      const j = inter / (mine.size + p.ticketKeys.length - inter);
+      if (j >= 0.5 && (!best || j > best.j)) best = { card: p, j };
+    }
+    if (!best) return c;
+    used.add(best.card.id);
+    return { ...c, id: best.card.id, human: best.card.human };
+  });
+}

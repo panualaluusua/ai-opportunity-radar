@@ -26,6 +26,8 @@ export interface LevelRule {
   /** The level applies when the group reaches any of the set minimums (none set: always applies). */
   minProjects?: number;
   minRequestingTeams?: number;
+  /** Only for cards with one of these solution types. */
+  solutions?: string[];
 }
 
 export interface TaxonomyPack {
@@ -35,6 +37,8 @@ export interface TaxonomyPack {
   /** Similarity threshold for grouping and the smallest group that becomes a card (rule 1: no thin evidence). */
   threshold: number;
   minCardSize: number;
+  /** Rule 1: a card needs a shared core of at least `minTerms` terms, each used by at least `share` of its tickets. */
+  core: { minTerms: number; share: number };
   kinds: KindOfWork[];
   /** Used when no kind matches well enough: the card says a person must classify it. */
   fallback: { id: string; label: string; solution: string; reason: string };

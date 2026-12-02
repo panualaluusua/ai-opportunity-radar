@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agglomerate, cohesion, cosine, tfidf } from './cluster';
+import { agglomerate, cohesion, coreTerms, cosine, tfidf } from './cluster';
 import { features, stem, tokens } from './text';
 import { buildBrightwaterSet, PLANTED_PATTERNS } from '../packs/sample/brightwater';
 import { businessPack } from '../packs/business';
@@ -37,7 +37,7 @@ describe('clustering', () => {
     const set = buildBrightwaterSet();
     const docs = set.tickets.map((t, i) => ({ id: String(i), features: features(t.summary, t.text, { synonyms: businessPack.synonyms }) }));
     const vecs = tfidf(docs);
-    const groups = agglomerate(docs.map((d) => d.id), vecs, { threshold: businessPack.threshold }).filter((g) => g.length >= businessPack.minCardSize);
+    const groups = agglomerate(docs.map((d) => d.id), vecs, { threshold: businessPack.threshold }).filter((g) => g.length >= businessPack.minCardSize && coreTerms(g, vecs, businessPack.core.share).length >= businessPack.core.minTerms);
     const pat = (id: string) => set.tickets[Number(id)].pattern;
     for (const p of PLANTED_PATTERNS) {
       const total = set.tickets.filter((t) => t.pattern === p).length;
@@ -56,5 +56,14 @@ describe('clustering', () => {
       return agglomerate(docs.map((d) => d.id), tfidf(docs), { threshold: businessPack.threshold });
     };
     expect(run()).toEqual(run());
+  });
+});
+
+describe('surface forms', () => {
+  it('shows the most common word form for a stem', async () => {
+    const { surfaceForms } = await import('./text');
+    const d = surfaceForms(['Approved by manager', 'approved again', 'approve it', 'Bank details changed']);
+    expect(d('approv')).toBe('approved');
+    expect(d('bank_detail')).toBe('bank details');
   });
 });
