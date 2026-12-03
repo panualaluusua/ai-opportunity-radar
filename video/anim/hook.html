@@ -20,6 +20,8 @@
   display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:600;color:var(--ink)}
 .mini{position:absolute;left:40px;right:40px;top:200px;display:grid;grid-template-columns:repeat(20,1fr);gap:6px}
 .mini div{height:20px;border-radius:3px;background:var(--grey)}
+#board.hide,#grid.hide{opacity:0}
+#grid{bottom:auto;right:auto;top:170px}
 </style></head><body>
 <div id="board" class="layer"><h1>Where should we use AI?</h1></div>
 <div id="grid" class="layer"></div>
@@ -47,10 +49,10 @@ const T = [
   [5600, () => { $("#board").classList.add("on"); cap("Most teams pick AI projects in a workshop, with sticky notes and guesses.");
     [...document.querySelectorAll(".note")].forEach((n, i) => setTimeout(() => { n.classList.add("on"); n.style.transform = `scale(1) rotate(${n.dataset.r}deg)`; }, 600 + i * 450)); }],
   [11200, () => { $("#board").classList.add("grey"); cap("…and wonder why the impact never shows up."); }],
-  [14600, () => { $("#board").classList.add("hide"); $("#grid").classList.add("on"); cap("The real bottlenecks are already recorded in your Jira tickets."); }],
+  [14600, () => { $("#board").classList.add("hide"); setTimeout(() => $("#grid").classList.add("on"), 800); cap("The real bottlenecks are already recorded in your Jira tickets."); }],
   [18600, () => { let k = 0; groups.forEach(([col, n], gi) => { for (let j = 0; j < n; j++) { const c = cells[free[k++]]; setTimeout(() => (c.style.background = col), gi * 260 + j * 12); } });
     cap("The same requests, again and again."); }],
-  [22800, () => { $("#grid").classList.add("hide"); cap(""); $("#title").classList.add("on"); }],
+  [22800, () => { $("#grid").classList.add("hide"); cap(""); setTimeout(() => $("#title").classList.add("on"), 700); }],
   [27200, () => { $("#title").classList.remove("on"); $("#split").classList.add("on"); cap("Triage agents help with one ticket at a time.");
     [...mini.children].forEach((d, i) => setTimeout(() => (d.style.background = i % 5 === 0 ? "#6E5DC6" : i % 3 === 0 ? "#0C66E4" : "#DFE1E6"), 1500 + i * 8)); }],
   [31400, () => cap("The radar looks across all of them, and shows which work to automate first.")],
