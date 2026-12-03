@@ -200,6 +200,14 @@ export async function runSampleStep(
           res.partial = true;
           break;
         }
+        // Jira search lags behind writes (seen live: a ticket created seconds before was not found and got created
+        // twice), so every created key is also recorded in app storage and checked first.
+        const ledgerKey = `sample:${target.key}:${set.tickets.indexOf(ticket)}`;
+        const recorded = await env.store.get<string>(ledgerKey);
+        if (recorded && !have.has(ticket.summary)) {
+          res.skipped++;
+          continue;
+        }
         const found = have.get(ticket.summary);
         if (found) {
           // Re-runs repair what an earlier run could not do: the status and the rework history.
@@ -211,6 +219,7 @@ export async function runSampleStep(
           continue;
         }
         const created = must(await env.jira.createIssue(ticketIssueFields(ticket, target.key, type.id)), `Creating "${ticket.summary}"`);
+        await env.store.set(ledgerKey, created.key);
         const wl = ticketWorklog(ticket);
         if (wl) await env.jira.addWorklog(created.key, wl); // best effort: a missing worklog only hides effort
         if (ticket.reopened) await closeWithRework(env, created.key);

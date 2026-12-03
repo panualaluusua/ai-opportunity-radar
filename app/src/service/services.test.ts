@@ -94,6 +94,23 @@ describe('sample data service', () => {
     expect(r.ok && r.value.partial).toBeFalsy();
     expect(w.issues).toHaveLength(10); // nothing duplicated across calls
   });
+  it('never creates a ticket twice when Jira search has not indexed it yet', async () => {
+    const w = memoryWorld({ projects: sampleProjects() });
+    const env = memoryEnv(w, businessPack);
+    const search = env.jira.search;
+    let hide = true;
+    // Search sees nothing created in the last call (index lag).
+    env.jira.search = async (...args) => {
+      const r = await search(...args);
+      return hide && r.body ? { ...r, body: { ...r.body, issues: [] } } : r;
+    };
+    await runSampleStep(env, set, targets, 'it:0', 'a');
+    await runSampleStep(env, set, targets, 'it:0', 'a');
+    expect(w.issues).toHaveLength(10);
+    hide = false;
+    await runSampleStep(env, set, targets, 'it:0', 'a');
+    expect(w.issues).toHaveLength(10);
+  });
   it('asks the person to create missing projects first and writes nothing', async () => {
     const w = memoryWorld({ projects: sampleProjects().slice(0, 3) });
     const env = memoryEnv(w, businessPack);
