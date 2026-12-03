@@ -14,7 +14,7 @@ const short = (s: string, n = 30) => (s.length > n ? s.slice(0, n - 1) + '…' :
 /** Short bubble label: the person's name for the card, else its two most shared terms (preferring a phrase). */
 export function bubbleLabel(c: IdeaCard): string {
   if (c.human.title) return short(c.human.title);
-  if (c.name && c.name.length <= 30) return c.name;
+  if (c.name && c.name.length <= 34) return c.name;
   const [first, ...rest] = c.core;
   if (!first) return short(c.typicalRequest);
   const used = new Set(first.term.split(' '));

@@ -22,6 +22,19 @@ Livenä opittua (korjattu ja dokumentoitu koodiin):
 "Check again"), turhat scopet pois (development 3.0.0, asennus päivitetty, ei uutta suostumusta), Rovo-eval 4–6 läpi
 (rivi 8 vaatii toisen käyttäjän), `INSTALL.md`-luonnos (asennuslinkki tulee production-deployn jälkeen).
 
+**3.12. klo 17 – validointi ja hiominen:**
+- Validointi oikeilla tiketeillä (Zenodo 7648117, CC BY 4.0, 2 229 IT-tukitikettiä, 7 asiantuntijaluokkaa):
+  ajo 1 sellaisenaan EI läpäissyt ennalta kirjattuja kriteerejä (sokkoarvio 66 %, 12 % sekakortteja sähköpostin
+  vakiofraaseista). Korjaus: ytimen sanan pitää keskittyä korttiin (≥ 50 % sanaa käyttävistä tiketeistä samassa
+  kortissa). Ajo 2: sokkoarvio 86 %, puhtaus 0,94 (sattuma 0,36), vakaus 73 %, kohina 5 %; "≥ 70 % korteista
+  puhtaus ≥ 0,70" jäi 68 %:iin. Korjaus valittu tämän datan perusteella → toinen aineisto odottaa Panun latauslupaa
+  (HF customer-support-tickets, CC BY-NC). Raportti: `validation/README.md`.
+- Korttien otsikot johdolle: yhteinen fraasi ("Purchase order", "Employment certificate") tai tyypillinen pyyntö
+  ilman tunnisteita ("Recalculate commission for deal"). Demosivusto louhittu uudelleen, hyväksyntä säilyi.
+- Synteettisen datan johdonmukaisuuskorjaus kokeiltu ja peruttu (hajotti demon: 15 korttia) → backlog.
+- Devpost-galleria: `docs/gallery/` (7 kuvaa, 3:2, < 0,4 MB kpl).
+- Versiot: production 2.6.0, development 3.5.0 (tai uudempi).
+
 **3.12. klo 14.15 – tuomaripolku testattu Free-sivustolla panualaluusua (production 2.3.0, ilman Rovoa):**
 asennus → Allow access → 5 projektia → esimerkkidata (410 s) → louhinta → 12 korttia → provisiokortti (39 tikettiä,
 13 tapausta, 41 % uudelleenavattu) → pisteytys + hyväksyntä → pilot brief + executive summary tilaan AIRADAR.

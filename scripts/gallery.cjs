@@ -1,0 +1,44 @@
+// Devpost gallery (3:2, ≤ 5 MB) from the mock preview (npm run preview:mock must be running). Run from codegeist-2026/video:
+//   node ../../ai-opportunity-radar/scripts/gallery.cjs "$PWD/node_modules/playwright" ../../ai-opportunity-radar/docs/gallery
+const { chromium } = require(process.argv[2]);
+(async () => {
+  const out = process.argv[3];
+  const b = await chromium.launch({ channel: 'chrome' });
+  const p = await b.newPage({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1.5 });
+  const shot = (n) => p.screenshot({ path: `${out}/${n}.png`, timeout: 60000 });
+  await p.goto('http://localhost:5199/?demo=1');
+  await p.waitForSelector('.opp-svg .bubble');
+  await p.waitForTimeout(800);
+  await shot('01-portfolio-overview');
+  await p.locator('.opp').scrollIntoViewIfNeeded();
+  await p.waitForTimeout(400);
+  await shot('02-opportunity-matrix');
+  const bubbles = p.locator('.bubble.xfn');
+  for (let i = 0; i < (await bubbles.count()); i++) if (/commission/i.test((await bubbles.nth(i).getAttribute('aria-label')) ?? '')) await bubbles.nth(i).click();
+  await p.waitForSelector('.detail');
+  await p.waitForTimeout(500);
+  await shot('03-cross-team-card-evidence');
+  const d = p.locator('.detail');
+  await d.locator('[aria-label="Strategic fit"] >> text=5').click();
+  await p.waitForTimeout(300);
+  await d.locator('[aria-label="Risk"] >> text=3').click();
+  await p.waitForTimeout(300);
+  await d.getByRole('button', { name: 'Approve for pilot' }).click();
+  await p.waitForTimeout(500);
+  await d.evaluate((e) => e.scrollTo(0, e.scrollHeight));
+  await p.waitForTimeout(300);
+  await shot('04-people-score-and-approve');
+  await d.getByRole('button', { name: 'Close card' }).click();
+  await p.getByRole('tab', { name: /Idea cards/ }).click();
+  await p.waitForTimeout(400);
+  await p.locator('.grid').scrollIntoViewIfNeeded();
+  await shot('05-idea-cards');
+  await p.getByRole('tab', { name: /Publish executive summary/ }).click();
+  await p.waitForTimeout(600);
+  await shot('06-publish-executive-summary');
+  const p2 = await b.newPage({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1.5 });
+  await p2.goto('http://localhost:5199/');
+  await p2.waitForSelector('.sample');
+  await p2.screenshot({ path: `${out}/07-try-with-sample-data.png`, timeout: 60000 });
+  await b.close();
+})().catch((e) => { console.error(e); process.exit(1); });

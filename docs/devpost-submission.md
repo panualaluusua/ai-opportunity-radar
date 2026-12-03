@@ -95,6 +95,18 @@ that shows where work repeats and where it breaks between teams.
 Validate on public Jira datasets, time-based measures (waiting time between hand-offs), a Jira epic per approved
 idea, and more taxonomy packs (IT service management, customer support).
 
+### Validation on real tickets
+
+We fixed success criteria before running the radar on 2,229 real IT support tickets (Zenodo, CC BY 4.0) that experts
+had labelled. The first run failed: e-mail boilerplate held some cards together. We added one rule (a card's key words
+must belong mostly to that card); the second run found the textbook automation candidates (file-share access 567
+tickets, shared mailboxes 197, account creation 152) with 86 % of cards judged one clear request in a blind review and
+label purity 0.94 (chance: 0.36). Full report: `validation/README.md`.
+
+## Gallery
+
+`docs/gallery/01…07.png` (3:2).
+
 ## Built with
 
 forge, rovo, jira, confluence, custom-ui, react, typescript, vite, forge-storage, async-events, vitest
