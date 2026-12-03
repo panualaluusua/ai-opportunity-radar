@@ -78,6 +78,22 @@ describe('sample data service', () => {
     for (const st of plan.value.steps) await runSampleStep(env, set, targets, st.id, 'a');
     expect(reopenedNow()).toBe(set.tickets.filter((x) => x.reopened).length); // not repeated
   });
+  it('stops a step at its time budget and finishes it on the next call', async () => {
+    const w = memoryWorld({ projects: sampleProjects() });
+    let t = 0;
+    const env = memoryEnv(w, businessPack, { now: () => new Date(Date.UTC(2026, 11, 3) + t) });
+    const create = env.jira.createIssue;
+    env.jira.createIssue = async (f) => ((t += 4000), create(f)); // a slow site: 4 s per ticket
+    const first = await runSampleStep(env, set, targets, 'it:0', 'a', 14_000);
+    expect(first.ok && first.value.partial).toBe(true);
+    const n = w.issues.length;
+    expect(n).toBeGreaterThan(0);
+    expect(n).toBeLessThan(10);
+    let r = first;
+    for (let i = 0; i < 20 && r.ok && r.value.partial; i++) r = await runSampleStep(env, set, targets, 'it:0', 'a', 14_000);
+    expect(r.ok && r.value.partial).toBeFalsy();
+    expect(w.issues).toHaveLength(10); // nothing duplicated across calls
+  });
   it('asks the person to create missing projects first and writes nothing', async () => {
     const w = memoryWorld({ projects: sampleProjects().slice(0, 3) });
     const env = memoryEnv(w, businessPack);

@@ -139,11 +139,20 @@ export interface SampleStepResult {
   created: string[];
   completed: string[];
   skipped: number;
+  /** True when the step stopped at its time budget: call it again (finished tickets are skipped). */
+  partial?: boolean;
 }
 
+/** Each call stops well before the 25 s resolver limit (seen live: a slow site needed ~20 s for 10 tickets). */
+export const STEP_BUDGET_MS = 14_000;
+
 /** Runs one step of the plan as the user. Call only after the person confirmed the plan. */
-export async function runSampleStep(env: Env, set: SampleSet, targets: unknown, stepId: unknown, who: string | null): Promise<Outcome<SampleStepResult>> {
+export async function runSampleStep(
+  env: Env, set: SampleSet, targets: unknown, stepId: unknown, who: string | null, budgetMs = STEP_BUDGET_MS,
+): Promise<Outcome<SampleStepResult>> {
   return guarded(async () => {
+    const started = env.now().getTime();
+    const overBudget = () => env.now().getTime() - started > budgetMs;
     const t = checkTargets(set, targets);
     const id = String(stepId ?? '');
     const res: SampleStepResult = { step: id, created: [], completed: [], skipped: 0 };
@@ -164,6 +173,10 @@ export async function runSampleStep(env: Env, set: SampleSet, targets: unknown, 
         });
       }
       for (const [a, b] of part) {
+        if (overBudget()) {
+          res.partial = true;
+          break;
+        }
         const ka = keyOf.get(a);
         const kb = keyOf.get(b);
         if (!ka || !kb) continue; // a ticket step has not run yet; the plan runs links last
@@ -183,6 +196,10 @@ export async function runSampleStep(env: Env, set: SampleSet, targets: unknown, 
       const type = types.find((x) => (x.untranslatedName ?? x.name) === ISSUE_TYPE) ?? types.find((x) => (x.hierarchyLevel ?? 0) === 0);
       if (!type) throw new ServiceError(`Project ${target.key} has no suitable issue type.`);
       for (const ticket of step.tickets) {
+        if (overBudget()) {
+          res.partial = true;
+          break;
+        }
         const found = have.get(ticket.summary);
         if (found) {
           // Re-runs repair what an earlier run could not do: the status and the rework history.

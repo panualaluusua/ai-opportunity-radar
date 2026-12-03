@@ -257,7 +257,11 @@ function SampleSetup({ onDone, onCancel }: { onDone: (keys: string[]) => void; o
     if (!plan) return;
     setBusy(true);
     for (let i = done; i < plan.steps.length; i++) {
-      const r = await call<Outcome<unknown>>('sampleStep', { targets: targets(), stepId: plan.steps[i].id });
+      const r = await call<Outcome<{ partial?: boolean }>>('sampleStep', { targets: targets(), stepId: plan.steps[i].id });
+      if (r.ok && r.value.partial) {
+        i--; // the step stopped at its time budget; run it again (finished tickets are skipped)
+        continue;
+      }
       if (!r.ok) {
         setErr(`${plan.steps[i].label}: ${r.error} You can retry; finished steps are not repeated.`);
         setBusy(false);
