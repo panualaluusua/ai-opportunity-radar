@@ -27,7 +27,7 @@ describe('sample data service', () => {
     const w = memoryWorld();
     const env = memoryEnv(w, businessPack);
     const t = await sampleTargets(env, set);
-    expect(t.ok && t.value.roles.map((r) => r.defaultKey)).toEqual(['ITS', 'PPL', 'FIN', 'PROC', 'SAL']);
+    expect(t.ok && t.value.roles.map((r) => r.defaultKey)).toEqual(['BWIT', 'BWHR', 'BWFIN', 'BWPRC', 'BWSAL']);
     const plan = await samplePlan(env, set, targets);
     expect(plan.ok).toBe(true);
     if (!plan.ok) return;
@@ -66,11 +66,11 @@ describe('sample data service', () => {
 describe('mining → portfolio → pilot brief', () => {
   it('runs in the background and stores cards with the run record', async () => {
     const { w, env } = await loaded();
-    const started = await startMining(env, 'acc-1', 'ITS, PPL,FIN,PROC,SAL');
+    const started = await startMining(env, 'acc-1', 'BWIT, BWHR,BWFIN,BWPRC,BWSAL');
     expect(started.ok).toBe(true);
     if (!started.ok) return;
     expect(w.queued).toEqual([{ runId: started.value.id }]);
-    expect((await startMining(env, 'acc-1', ['ITS'])).ok).toBe(false); // one run at a time
+    expect((await startMining(env, 'acc-1', ['BWIT'])).ok).toBe(false); // one run at a time
     const run = await processMining(env, started.value.id);
     expect(run?.status).toBe('done');
     expect(run?.fetched).toBe(set.tickets.length);
@@ -83,17 +83,17 @@ describe('mining → portfolio → pilot brief', () => {
     expect(w.audit.at(-1)).toMatchObject({ action: 'mine', who: 'acc-1' });
     expect((await latestRun(env))?.cardCount).toBe(12);
     // Live path (loader → Jira links + status history → miner) gives the same flow as the pure set.
-    const d1 = cards.find((c) => c.projects.length === 3 && c.projects.some((p) => p.key === 'PPL'))!;
+    const d1 = cards.find((c) => c.projects.length === 3 && c.projects.some((p) => p.key === 'BWHR'))!;
     expect(d1.flow).toMatchObject({ handoffs: 26, chains: 13, reworkTickets: 16 });
   });
 
   it('keeps people’s scores across a second run', async () => {
     const { env } = await loaded();
-    const a = await startMining(env, 'acc-1', ['ITS', 'PPL', 'FIN', 'PROC', 'SAL']);
+    const a = await startMining(env, 'acc-1', ['BWIT', 'BWHR', 'BWFIN', 'BWPRC', 'BWSAL']);
     await processMining(env, a.ok ? a.value.id : '');
     const first = (await portfolio(env)).cards[0];
     await scoreCardSvc(env, first.id, { strategicFit: 5, risk: 2 }, 'acc-1');
-    const b = await startMining(env, 'acc-1', ['ITS', 'PPL', 'FIN', 'PROC', 'SAL']);
+    const b = await startMining(env, 'acc-1', ['BWIT', 'BWHR', 'BWFIN', 'BWPRC', 'BWSAL']);
     await processMining(env, b.ok ? b.value.id : '');
     const again = (await portfolio(env)).cards.find((c) => c.id === first.id);
     expect(again?.human.strategicFit).toBe(5);
@@ -104,7 +104,7 @@ describe('mining → portfolio → pilot brief', () => {
     const w = memoryWorld();
     const env = memoryEnv(w, businessPack);
     env.jira.search = async () => ({ status: 403, body: null });
-    const s = await startMining(env, 'acc-1', ['ITS']);
+    const s = await startMining(env, 'acc-1', ['BWIT']);
     const run = await processMining(env, s.ok ? s.value.id : '');
     expect(run?.status).toBe('failed');
     expect(run?.error).toMatch(/Reading Jira tickets failed \(status 403\)/);
@@ -112,7 +112,7 @@ describe('mining → portfolio → pilot brief', () => {
 
   it('publishes only approved cards and creates a pilot brief under the portfolio page', async () => {
     const { w, env } = await loaded();
-    const s = await startMining(env, 'acc-1', ['ITS', 'PPL', 'FIN', 'PROC', 'SAL']);
+    const s = await startMining(env, 'acc-1', ['BWIT', 'BWHR', 'BWFIN', 'BWPRC', 'BWSAL']);
     await processMining(env, s.ok ? s.value.id : '');
     const { cards } = await portfolio(env);
     expect((await publishPortfolio(env, '1001', 'acc-1')).ok).toBe(false); // nothing approved yet
@@ -138,10 +138,10 @@ describe('mining → portfolio → pilot brief', () => {
 
   it('finds a card by a few words for the agent', async () => {
     const { env } = await loaded();
-    const s = await startMining(env, 'acc-1', ['ITS', 'PPL', 'FIN', 'PROC', 'SAL']);
+    const s = await startMining(env, 'acc-1', ['BWIT', 'BWHR', 'BWFIN', 'BWPRC', 'BWSAL']);
     await processMining(env, s.ok ? s.value.id : '');
     const f = await findCard(env, 'invoices without purchase order');
-    expect(f.ok && f.value.projects.map((p) => p.key).sort()).toEqual(['FIN', 'PROC']);
+    expect(f.ok && f.value.projects.map((p) => p.key).sort()).toEqual(['BWFIN', 'BWPRC']);
     expect((await findCard(env, 'zebra')).ok).toBe(false);
   });
 

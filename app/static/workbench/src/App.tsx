@@ -238,8 +238,8 @@ function SampleSetup({ onDone, onCancel }: { onDone: (keys: string[]) => void; o
     <section className="card sample">
       <h2>Try it with sample data</h2>
       <p>
-        No idea cards yet. Load <strong>{t.tickets} synthetic tickets</strong> from <strong>{t.setName}</strong> into four Jira projects (IT, HR, Finance,
-        Procurement), then mine them. Use your own projects any time with <em>Mine tickets</em>.
+        No idea cards yet. Load <strong>{t.tickets} synthetic tickets</strong> from <strong>{t.setName}</strong> into {t.roles.length} Jira projects ({t.roles.map((r) => r.name).join(', ')}), then
+        mine them. Use your own projects any time with <em>Mine tickets</em>.
       </p>
       {!plan && (
         <>

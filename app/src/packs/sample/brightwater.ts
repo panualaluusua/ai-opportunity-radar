@@ -421,11 +421,11 @@ export function buildBrightwaterSet(seed = 20261202): SampleSet {
     id: 'brightwater-2026',
     company: 'Brightwater Group (fictional)',
     roles: [
-      { role: 'it', defaultKey: 'ITS', name: 'IT Service Desk' },
-      { role: 'hr', defaultKey: 'PPL', name: 'People (HR)' },
-      { role: 'finance', defaultKey: 'FIN', name: 'Finance' },
-      { role: 'procurement', defaultKey: 'PROC', name: 'Procurement' },
-      { role: 'sales', defaultKey: 'SAL', name: 'Sales Operations' },
+      { role: 'it', defaultKey: 'BWIT', name: 'IT Service Desk' },
+      { role: 'hr', defaultKey: 'BWHR', name: 'People (HR)' },
+      { role: 'finance', defaultKey: 'BWFIN', name: 'Finance' },
+      { role: 'procurement', defaultKey: 'BWPRC', name: 'Procurement' },
+      { role: 'sales', defaultKey: 'BWSAL', name: 'Sales Operations' },
     ],
     tickets,
   };

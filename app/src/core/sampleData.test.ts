@@ -34,7 +34,7 @@ describe('Brightwater sample set', () => {
     const d = ticketDescription(t);
     expect(d).toMatch(/^Reported on: \d{4}-\d{2}-\d{2}\nRequesting team: /);
     expect(d.endsWith(SYNTHETIC_TICKET_NOTE)).toBe(true);
-    const f = JSON.stringify(ticketIssueFields(t, 'ITS', '10001'));
+    const f = JSON.stringify(ticketIssueFields(t, 'BWIT', '10001'));
     expect(f).not.toMatch(/P\d+-/);
     expect(ticketWorklog(t)?.started.startsWith(t.reported)).toBe(true);
   });

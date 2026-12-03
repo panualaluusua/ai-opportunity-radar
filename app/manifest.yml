@@ -78,7 +78,7 @@ modules:
           title: Jira projects
           type: string
           required: false
-          description: Comma-separated Jira project keys, for example ITS,PPL,FIN,PROC.
+          description: Comma-separated Jira project keys, for example BWIT,BWHR,BWFIN,BWPRC,BWSAL.
             Leave empty to reuse the last run's projects.
     - key: create-pilot-brief
       name: Create pilot brief

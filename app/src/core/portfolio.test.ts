@@ -58,7 +58,7 @@ describe('pages', () => {
     const cards = fresh();
     scoreCard(cards[0], { strategicFit: 5, risk: 2 }, 'a', AT);
     decide(cards[0], 'approved', 'a', AT);
-    const body = portfolioPageBody(cards, { runId: 'run-1', minedAt: AT, ticketsRead: 302, projects: ['ITS', 'PPL'], publishedAt: AT });
+    const body = portfolioPageBody(cards, { runId: 'run-1', minedAt: AT, ticketsRead: 302, projects: ['BWIT', 'BWHR'], publishedAt: AT });
     expect(body).toContain('Approved for pilot (1)');
     for (const e of cards[0].examples) expect(body).toContain(`href="${e.url}"`);
     expect(body).toContain('other card(s) are still being scored');
@@ -77,7 +77,7 @@ describe('pages', () => {
   });
   it('shows the team path and rework of a three-team card in the summary and the pilot brief', () => {
     const cards = fresh();
-    const d1 = cards.find((c) => c.projects.length === 3 && c.projects.some((p) => p.key === 'PPL'))!;
+    const d1 = cards.find((c) => c.projects.length === 3 && c.projects.some((p) => p.key === 'BWHR'))!;
     scoreCard(d1, { strategicFit: 5, risk: 3 }, 'a', AT);
     decide(d1, 'approved', 'a', AT);
     const body = portfolioPageBody(cards, { runId: 'r', minedAt: AT, ticketsRead: 381, projects: [], publishedAt: AT });

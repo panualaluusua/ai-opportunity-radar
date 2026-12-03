@@ -47,7 +47,7 @@ describe('cards from the sample set', () => {
   });
   it('finds both cross-functional patterns with examples from each side', () => {
     const cross = result.cards.filter((c) => c.crossFunctional);
-    expect(cross.map((c) => c.projects.map((p) => p.key).sort().join('+')).sort()).toEqual(['FIN+PPL+SAL', 'FIN+PROC', 'FIN+PROC+SAL', 'ITS+PPL']);
+    expect(cross.map((c) => c.projects.map((p) => p.key).sort().join('+')).sort()).toEqual(['BWFIN+BWHR+BWSAL', 'BWFIN+BWPRC', 'BWFIN+BWPRC+BWSAL', 'BWHR+BWIT']);
     for (const c of cross.filter((x) => x.projects.length === 2)) {
       expect(new Set(c.examples.map((e) => e.project)).size).toBe(2);
       expect(c.level.id).toBe('org');
@@ -68,13 +68,13 @@ describe('cards from the sample set', () => {
     expect(result.cards.slice(0, 3).some((c) => c.crossFunctional)).toBe(true);
   });
   it('counts hand-offs, cases, the usual path and rework from links and status history', () => {
-    const d1 = result.cards.find((c) => c.projects.length === 3 && c.projects.some((p) => p.key === 'PPL'))!;
+    const d1 = result.cards.find((c) => c.projects.length === 3 && c.projects.some((p) => p.key === 'BWHR'))!;
     expect(d1.volume.tickets).toBe(39);
-    expect(d1.flow).toEqual({ handoffs: 26, chains: 13, path: ['SAL', 'FIN', 'PPL'], reworkTickets: 16, reworkShare: 0.41 });
+    expect(d1.flow).toEqual({ handoffs: 26, chains: 13, path: ['BWSAL', 'BWFIN', 'BWHR'], reworkTickets: 16, reworkShare: 0.41 });
     expect(d1.evidence.reach.points).toBe(25);
     expect(d1.evidence.reach.detail).toContain('26 hand-offs');
-    const d2 = result.cards.find((c) => c.projects.some((p) => p.key === 'PROC') && c.projects.length === 3)!;
-    expect(d2.flow.path).toEqual(['SAL', 'PROC', 'FIN']);
+    const d2 = result.cards.find((c) => c.projects.some((p) => p.key === 'BWPRC') && c.projects.length === 3)!;
+    expect(d2.flow.path).toEqual(['BWSAL', 'BWPRC', 'BWFIN']);
     expect(d2.flow.reworkTickets).toBe(9);
     const single = result.cards.find((c) => !c.crossFunctional)!;
     expect(single.flow).toMatchObject({ handoffs: 0, chains: 0, path: [], reworkTickets: 0 });
