@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1080" width="1600" height="1080" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect width="1600" height="1080" fill="#FFFFFF"/>
+<text x="60.0" y="46.0" font-size="26" font-weight="700" fill="#1B1B1F" text-anchor="start">AI Opportunity Radar – dynamic view: nothing is written until a person approves</text>
+<text x="60.0" y="72.0" font-size="15" font-weight="400" fill="#4A4A52" text-anchor="start">C4 dynamic diagram of the write path. Numbers give the order. Blue = Atlassian, coral = our code.</text>
+<rect x="60.0" y="175.0" width="1480.0" height="170.0" rx="16" fill="#F5F9FF" stroke="#0C66E4" stroke-width="1.8"/>
+<text x="78.0" y="199.0" font-size="12" font-weight="700" fill="#0C66E4" text-anchor="start">WHERE THE PERSON ACTS · JIRA AND ROVO</text>
+<rect x="60.0" y="390.0" width="1480.0" height="350.0" rx="16" fill="#FFFFFF" stroke="#FF5F46" stroke-width="1.8"/>
+<text x="78.0" y="414.0" font-size="12" font-weight="700" fill="#E8432E" text-anchor="start">FORGE APP</text>
+<rect x="60.0" y="785.0" width="1480.0" height="160.0" rx="16" fill="#F5F9FF" stroke="#0C66E4" stroke-width="1.8"/>
+<text x="78.0" y="809.0" font-size="12" font-weight="700" fill="#0C66E4" text-anchor="start">ATLASSIAN PLATFORM API · always as the signed-in user (api.asUser)</text>
+<rect x="729.8" y="98.0" width="140.5" height="44.0" rx="22.0" fill="#FF5F46" stroke="none" stroke-width="1.6"/>
+<text x="800.0" y="126.5" font-size="18" font-weight="600" fill="#FFFFFF" text-anchor="middle">Leader</text>
+<rect x="180.0" y="225.0" width="240.0" height="80.0" rx="12" fill="#E9F2FF" stroke="#0C66E4" stroke-width="1.8"/>
+<text x="192.0" y="243.0" font-size="11" font-weight="700" fill="#E8432E" text-anchor="start">JIRA</text>
+<text x="192.0" y="269.0" font-size="15" font-weight="700" fill="#1B1B1F" text-anchor="start">Card detail</text>
+<text x="192.0" y="289.0" font-size="12" font-weight="400" fill="#4A4A52" text-anchor="start">[Opportunity Matrix, Custom UI]</text>
+<rect x="1180.0" y="225.0" width="240.0" height="80.0" rx="12" fill="#E9F2FF" stroke="#0C66E4" stroke-width="1.8"/>
+<text x="1192.0" y="243.0" font-size="11" font-weight="700" fill="#E8432E" text-anchor="start">ROVO</text>
+<text x="1192.0" y="269.0" font-size="15" font-weight="700" fill="#1B1B1F" text-anchor="start">Rovo Chat</text>
+<text x="1192.0" y="289.0" font-size="12" font-weight="400" fill="#4A4A52" text-anchor="start">[radar agent]</text>
+<rect x="180.0" y="450.0" width="240.0" height="80.0" rx="12" fill="#FFFFFF" stroke="#FF5F46" stroke-width="1.8"/>
+<text x="192.0" y="468.0" font-size="11" font-weight="700" fill="#E8432E" text-anchor="start">OUR CODE</text>
+<text x="192.0" y="494.0" font-size="15" font-weight="700" fill="#1B1B1F" text-anchor="start">Portfolio backend</text>
+<text x="192.0" y="514.0" font-size="12" font-weight="400" fill="#4A4A52" text-anchor="start">[Forge resolver]</text>
+<rect x="680.0" y="450.0" width="240.0" height="80.0" rx="12" fill="#FFFFFF" stroke="#FF5F46" stroke-width="1.8"/>
+<text x="692.0" y="468.0" font-size="11" font-weight="700" fill="#E8432E" text-anchor="start">OUR CODE</text>
+<text x="692.0" y="494.0" font-size="15" font-weight="700" fill="#1B1B1F" text-anchor="start">Portfolio rules</text>
+<text x="692.0" y="514.0" font-size="12" font-weight="400" fill="#4A4A52" text-anchor="start">[approved only, idempotent]</text>
+<rect x="1180.0" y="450.0" width="240.0" height="80.0" rx="12" fill="#E9F2FF" stroke="#0C66E4" stroke-width="1.8"/>
+<text x="1192.0" y="468.0" font-size="11" font-weight="700" fill="#E8432E" text-anchor="start">FORGE MODULE</text>
+<text x="1192.0" y="494.0" font-size="15" font-weight="700" fill="#1B1B1F" text-anchor="start">create-pilot-brief</text>
+<text x="1192.0" y="514.0" font-size="12" font-weight="400" fill="#4A4A52" text-anchor="start">[action, CREATE verb]</text>
+<rect x="1180.0" y="620.0" width="240.0" height="80.0" rx="12" fill="#E9F2FF" stroke="#0C66E4" stroke-width="1.8"/>
+<text x="1192.0" y="638.0" font-size="11" font-weight="700" fill="#E8432E" text-anchor="start">FORGE</text>
+<text x="1192.0" y="664.0" font-size="15" font-weight="700" fill="#1B1B1F" text-anchor="start">Card + audit trail</text>
+<text x="1192.0" y="684.0" font-size="12" font-weight="400" fill="#4A4A52" text-anchor="start">[Forge Storage]</text>
+<rect x="680.0" y="825.0" width="240.0" height="80.0" rx="12" fill="#E9F2FF" stroke="#0C66E4" stroke-width="1.8"/>
+<text x="692.0" y="843.0" font-size="11" font-weight="700" fill="#E8432E" text-anchor="start">CONFLUENCE</text>
+<text x="692.0" y="869.0" font-size="15" font-weight="700" fill="#1B1B1F" text-anchor="start">Confluence REST API</text>
+<text x="692.0" y="889.0" font-size="12" font-weight="400" fill="#4A4A52" text-anchor="start">[create page]</text>
+<path d="M729.8,142.0 L420.0,225.0" fill="none" stroke="#FF5F46" stroke-width="3"/>
+<path d="M428.8,215.4 L420.0,225.0 L432.4,228.9" fill="none" stroke="#FF5F46" stroke-width="3"/>
+<path d="M300.0,305.0 L300.0,450.0" fill="none" stroke="#FF5F46" stroke-width="3"/>
+<path d="M293.0,439.0 L300.0,450.0 L307.0,439.0" fill="none" stroke="#FF5F46" stroke-width="3"/>
+<path d="M420.0,490.0 L680.0,490.0" fill="none" stroke="#FF5F46" stroke-width="3"/>
+<path d="M669.0,497.0 L680.0,490.0 L669.0,483.0" fill="none" stroke="#FF5F46" stroke-width="3"/>
+<path d="M920.0,530.0 L1180.0,620.0" fill="none" stroke="#FF5F46" stroke-width="3"/>
+<path d="M1167.3,623.0 L1180.0,620.0 L1171.9,609.8" fill="none" stroke="#FF5F46" stroke-width="3"/>
+<path d="M800.0,530.0 L800.0,825.0" fill="none" stroke="#FF5F46" stroke-width="3"/>
+<path d="M793.0,814.0 L800.0,825.0 L807.0,814.0" fill="none" stroke="#FF5F46" stroke-width="3"/>
+<path d="M870.2,142.0 L1180.0,225.0" fill="none" stroke="#8A9AA6" stroke-width="2" stroke-dasharray="6,4"/>
+<path d="M1167.6,228.9 L1180.0,225.0 L1171.2,215.4" fill="none" stroke="#8A9AA6" stroke-width="2"/>
+<path d="M1300.0,305.0 L1300.0,450.0" fill="none" stroke="#8A9AA6" stroke-width="2" stroke-dasharray="6,4"/>
+<path d="M1293.0,439.0 L1300.0,450.0 L1307.0,439.0" fill="none" stroke="#8A9AA6" stroke-width="2"/>
+<path d="M1180.0,490.0 L920.0,490.0" fill="none" stroke="#8A9AA6" stroke-width="2" stroke-dasharray="6,4"/>
+<path d="M931.0,483.0 L920.0,490.0 L931.0,497.0" fill="none" stroke="#8A9AA6" stroke-width="2"/>
+<rect x="368.1" y="174.5" width="413.6" height="18" fill="#FFFFFF" opacity="0.92"/>
+<text x="574.9" y="187.5" font-size="13" font-weight="700" fill="#E8432E" text-anchor="middle">1 scores fit + risk, approves, presses Create pilot brief</text>
+<rect x="303.0" y="368.5" width="63.2" height="18" fill="#FFFFFF" opacity="0.92"/>
+<text x="308.0" y="381.5" font-size="13" font-weight="700" fill="#E8432E" text-anchor="start">2 invoke</text>
+<rect x="446.9" y="470.0" width="206.2" height="18" fill="#FFFFFF" opacity="0.92"/>
+<text x="550.0" y="483.0" font-size="13" font-weight="700" fill="#E8432E" text-anchor="middle">3 create brief for this card</text>
+<rect x="918.3" y="566.0" width="263.4" height="18" fill="#FFFFFF" opacity="0.92"/>
+<text x="1050.0" y="579.0" font-size="13" font-weight="700" fill="#E8432E" text-anchor="middle">4 read card · 6 save page id + audit</text>
+<rect x="803.0" y="668.5" width="184.8" height="18" fill="#FFFFFF" opacity="0.92"/>
+<text x="808.0" y="681.5" font-size="13" font-weight="700" fill="#E8432E" text-anchor="start">5 create page as the user</text>
+<rect x="972.6" y="175.5" width="105.0" height="17" fill="#FFFFFF" opacity="0.92"/>
+<text x="1025.1" y="187.5" font-size="12" font-weight="500" fill="#8A9AA6" text-anchor="middle">or asks in Rovo</text>
+<rect x="1303.0" y="369.5" width="138.0" height="17" fill="#FFFFFF" opacity="0.92"/>
+<text x="1308.0" y="381.5" font-size="12" font-weight="500" fill="#8A9AA6" text-anchor="start">Rovo asks to confirm</text>
+<rect x="1014.0" y="471.0" width="72.0" height="17" fill="#FFFFFF" opacity="0.92"/>
+<text x="1050.0" y="483.0" font-size="12" font-weight="500" fill="#8A9AA6" text-anchor="middle">same rules</text>
+<text x="60.0" y="1022.0" font-size="12" font-weight="400" fill="#8A9AA6" text-anchor="start">Step 4 refuses cards that are not approved; approval needs both people's scores (strategic fit, risk) and records who and when.</text>
+<text x="60.0" y="1040.0" font-size="12" font-weight="400" fill="#8A9AA6" text-anchor="start">Step 5 runs with the signed-in user's Confluence permissions: the app cannot write where the user could not.</text>
+<text x="60.0" y="1058.0" font-size="12" font-weight="400" fill="#8A9AA6" text-anchor="start">Step 6 makes it idempotent: a second request returns the existing page; a deleted page is created again. Rovo (grey) reaches the same rules and asks before a CREATE action.</text>
+</svg>

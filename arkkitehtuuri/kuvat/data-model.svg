@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 830" width="1600" height="830" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect width="1600" height="830" fill="#FFFFFF"/>
+<text x="60.0" y="46.0" font-size="26" font-weight="700" fill="#1B1B1F" text-anchor="start">AI Opportunity Radar – data model</text>
+<text x="60.0" y="72.0" font-size="15" font-weight="400" fill="#4A4A52" text-anchor="start">Concepts and relations. Core: an idea card is built only from tickets it can cite, and a person decides on it.</text>
+<rect x="60.0" y="190.0" width="1480.0" height="150.0" rx="16" fill="#FFFFFF" stroke="#FF5F46" stroke-width="1.8"/>
+<text x="78.0" y="214.0" font-size="12" font-weight="700" fill="#E8432E" text-anchor="start">PORTFOLIO (created and stored by the app in Forge Storage)</text>
+<rect x="60.0" y="390.0" width="1480.0" height="150.0" rx="16" fill="#FAFAFA" stroke="#8A9AA6" stroke-width="1.8"/>
+<text x="78.0" y="414.0" font-size="12" font-weight="700" fill="#8A9AA6" text-anchor="start">SOURCE DATA: JIRA (read by the app)</text>
+<rect x="60.0" y="600.0" width="780.0" height="150.0" rx="16" fill="#FFFFFF" stroke="#FF5F46" stroke-width="1.8"/>
+<text x="78.0" y="624.0" font-size="12" font-weight="700" fill="#E8432E" text-anchor="start">DECISIONS AND OUTPUTS</text>
+<rect x="1299.8" y="118.0" width="140.5" height="44.0" rx="22.0" fill="#FF5F46" stroke="none" stroke-width="1.6"/>
+<text x="1370.0" y="146.5" font-size="18" font-weight="600" fill="#FFFFFF" text-anchor="middle">Leader</text>
+<rect x="180.0" y="230.0" width="240.0" height="80.0" rx="12" fill="#FFFFFF" stroke="#FF5F46" stroke-width="1.8"/>
+<text x="192.0" y="248.0" font-size="11" font-weight="700" fill="#E8432E" text-anchor="start">Forge Storage</text>
+<text x="192.0" y="274.0" font-size="15" font-weight="700" fill="#1B1B1F" text-anchor="start">Mining run</text>
+<text x="192.0" y="294.0" font-size="12" font-weight="400" fill="#4A4A52" text-anchor="start">[projects, who, when]</text>
+<rect x="520.0" y="230.0" width="240.0" height="80.0" rx="12" fill="#FFFFFF" stroke="#FF5F46" stroke-width="1.8"/>
+<text x="532.0" y="248.0" font-size="11" font-weight="700" fill="#E8432E" text-anchor="start">Forge Storage</text>
+<text x="532.0" y="274.0" font-size="15" font-weight="700" fill="#1B1B1F" text-anchor="start">Idea card</text>
+<text x="532.0" y="294.0" font-size="12" font-weight="400" fill="#4A4A52" text-anchor="start">[kind, solution, score]</text>
+<rect x="860.0" y="230.0" width="240.0" height="80.0" rx="12" fill="#FFFFFF" stroke="#FF5F46" stroke-width="1.8"/>
+<text x="872.0" y="248.0" font-size="11" font-weight="700" fill="#E8432E" text-anchor="start">Forge Storage</text>
+<text x="872.0" y="274.0" font-size="15" font-weight="700" fill="#1B1B1F" text-anchor="start">Flow</text>
+<text x="872.0" y="294.0" font-size="12" font-weight="400" fill="#4A4A52" text-anchor="start">[hand-offs, cases, path, rework]</text>
+<rect x="1250.0" y="230.0" width="240.0" height="80.0" rx="12" fill="#FFFFFF" stroke="#FF5F46" stroke-width="1.8"/>
+<text x="1262.0" y="248.0" font-size="11" font-weight="700" fill="#E8432E" text-anchor="start">code</text>
+<text x="1262.0" y="274.0" font-size="15" font-weight="700" fill="#1B1B1F" text-anchor="start">Taxonomy pack</text>
+<text x="1262.0" y="294.0" font-size="12" font-weight="400" fill="#4A4A52" text-anchor="start">[kinds, solution types, levels]</text>
+<rect x="180.0" y="430.0" width="240.0" height="80.0" rx="12" fill="#FFFFFF" stroke="#8A9AA6" stroke-width="1.8"/>
+<text x="192.0" y="448.0" font-size="11" font-weight="700" fill="#8A9AA6" text-anchor="start">Jira issue</text>
+<text x="192.0" y="474.0" font-size="15" font-weight="700" fill="#1B1B1F" text-anchor="start">Ticket</text>
+<text x="192.0" y="494.0" font-size="12" font-weight="400" fill="#4A4A52" text-anchor="start">[summary, text, request date]</text>
+<rect x="520.0" y="430.0" width="240.0" height="80.0" rx="12" fill="#FFFFFF" stroke="#8A9AA6" stroke-width="1.8"/>
+<text x="532.0" y="448.0" font-size="11" font-weight="700" fill="#8A9AA6" text-anchor="start">Jira</text>
+<text x="532.0" y="474.0" font-size="15" font-weight="700" fill="#1B1B1F" text-anchor="start">Issue link</text>
+<text x="532.0" y="494.0" font-size="12" font-weight="400" fill="#4A4A52" text-anchor="start">[ticket in another project]</text>
+<rect x="860.0" y="430.0" width="240.0" height="80.0" rx="12" fill="#FFFFFF" stroke="#8A9AA6" stroke-width="1.8"/>
+<text x="872.0" y="448.0" font-size="11" font-weight="700" fill="#8A9AA6" text-anchor="start">Jira changelog</text>
+<text x="872.0" y="474.0" font-size="15" font-weight="700" fill="#1B1B1F" text-anchor="start">Status history</text>
+<text x="872.0" y="494.0" font-size="12" font-weight="400" fill="#4A4A52" text-anchor="start">[done → reopened]</text>
+<rect x="1250.0" y="430.0" width="240.0" height="80.0" rx="12" fill="#FFFFFF" stroke="#8A9AA6" stroke-width="1.8"/>
+<text x="1262.0" y="448.0" font-size="11" font-weight="700" fill="#8A9AA6" text-anchor="start">Jira</text>
+<text x="1262.0" y="474.0" font-size="15" font-weight="700" fill="#1B1B1F" text-anchor="start">Worklog</text>
+<text x="1262.0" y="494.0" font-size="12" font-weight="400" fill="#4A4A52" text-anchor="start">[handling time]</text>
+<rect x="180.0" y="640.0" width="240.0" height="80.0" rx="12" fill="#FFFFFF" stroke="#FF5F46" stroke-width="1.8"/>
+<text x="192.0" y="658.0" font-size="11" font-weight="700" fill="#E8432E" text-anchor="start">Forge Storage</text>
+<text x="192.0" y="684.0" font-size="15" font-weight="700" fill="#1B1B1F" text-anchor="start">People's decision</text>
+<text x="192.0" y="704.0" font-size="12" font-weight="400" fill="#4A4A52" text-anchor="start">[fit, risk, status, who, when]</text>
+<rect x="520.0" y="640.0" width="240.0" height="80.0" rx="12" fill="#FFFFFF" stroke="#8A9AA6" stroke-width="1.8"/>
+<text x="532.0" y="658.0" font-size="11" font-weight="700" fill="#8A9AA6" text-anchor="start">Confluence</text>
+<text x="532.0" y="684.0" font-size="15" font-weight="700" fill="#1B1B1F" text-anchor="start">Pilot brief / summary</text>
+<text x="532.0" y="704.0" font-size="12" font-weight="400" fill="#4A4A52" text-anchor="start">[Confluence page]</text>
+<path d="M1299.8,162.0 L420.0,640.0" fill="none" stroke="#FF5F46" stroke-width="3"/>
+<path d="M426.3,628.6 L420.0,640.0 L433.0,640.9" fill="none" stroke="#FF5F46" stroke-width="3"/>
+<path d="M420.0,270.0 L520.0,270.0" fill="none" stroke="#FF5F46" stroke-width="2"/>
+<path d="M509.0,277.0 L520.0,270.0 L509.0,263.0" fill="none" stroke="#FF5F46" stroke-width="2"/>
+<path d="M520.0,310.0 L420.0,430.0" fill="none" stroke="#FF5F46" stroke-width="3"/>
+<path d="M421.7,417.1 L420.0,430.0 L432.4,426.0" fill="none" stroke="#FF5F46" stroke-width="3"/>
+<path d="M760.0,270.0 L860.0,270.0" fill="none" stroke="#FF5F46" stroke-width="2"/>
+<path d="M849.0,277.0 L860.0,270.0 L849.0,263.0" fill="none" stroke="#FF5F46" stroke-width="2"/>
+<path d="M1250.0,270.0 L760.0,270.0" fill="none" stroke="#FF5F46" stroke-width="2"/>
+<path d="M771.0,263.0 L760.0,270.0 L771.0,277.0" fill="none" stroke="#FF5F46" stroke-width="2"/>
+<path d="M860.0,310.0 L760.0,430.0" fill="none" stroke="#FF5F46" stroke-width="2"/>
+<path d="M761.7,417.1 L760.0,430.0 L772.4,426.0" fill="none" stroke="#FF5F46" stroke-width="2"/>
+<path d="M980.0,310.0 L980.0,430.0" fill="none" stroke="#FF5F46" stroke-width="2"/>
+<path d="M973.0,419.0 L980.0,430.0 L987.0,419.0" fill="none" stroke="#FF5F46" stroke-width="2"/>
+<path d="M760.0,310.0 L1250.0,430.0" fill="none" stroke="#FF5F46" stroke-width="2"/>
+<path d="M1237.7,434.2 L1250.0,430.0 L1241.0,420.6" fill="none" stroke="#FF5F46" stroke-width="2"/>
+<path d="M520.0,310.0 L420.0,640.0" fill="none" stroke="#FF5F46" stroke-width="2"/>
+<path d="M416.5,627.4 L420.0,640.0 L429.9,631.5" fill="none" stroke="#FF5F46" stroke-width="2"/>
+<path d="M420.0,680.0 L520.0,680.0" fill="none" stroke="#FF5F46" stroke-width="3"/>
+<path d="M509.0,687.0 L520.0,680.0 L509.0,673.0" fill="none" stroke="#FF5F46" stroke-width="3"/>
+<rect x="799.7" y="392.0" width="120.4" height="18" fill="#FFFFFF" opacity="0.92"/>
+<text x="859.9" y="405.0" font-size="13" font-weight="700" fill="#E8432E" text-anchor="middle">scores, approves</text>
+<rect x="430.7" y="251.0" width="78.6" height="17" fill="#FFFFFF" opacity="0.92"/>
+<text x="470.0" y="263.0" font-size="12" font-weight="500" fill="#1B1B1F" text-anchor="middle">builds 0..n</text>
+<rect x="431.2" y="361.0" width="77.5" height="18" fill="#FFFFFF" opacity="0.92"/>
+<text x="470.0" y="374.0" font-size="13" font-weight="700" fill="#E8432E" text-anchor="middle">cites 6..n</text>
+<rect x="807.0" y="251.0" width="6.0" height="17" fill="#FFFFFF" opacity="0.92"/>
+<text x="810.0" y="263.0" font-size="12" font-weight="500" fill="#1B1B1F" text-anchor="middle"></text>
+<rect x="969.0" y="251.0" width="72.0" height="17" fill="#FFFFFF" opacity="0.92"/>
+<text x="1005.0" y="263.0" font-size="12" font-weight="500" fill="#1B1B1F" text-anchor="middle">classifies</text>
+<rect x="787.2" y="362.0" width="45.6" height="17" fill="#FFFFFF" opacity="0.92"/>
+<text x="810.0" y="374.0" font-size="12" font-weight="500" fill="#1B1B1F" text-anchor="middle">counts</text>
+<rect x="983.0" y="362.0" width="45.6" height="17" fill="#FFFFFF" opacity="0.92"/>
+<text x="988.0" y="374.0" font-size="12" font-weight="500" fill="#1B1B1F" text-anchor="start">counts</text>
+<rect x="988.8" y="362.0" width="32.4" height="17" fill="#FFFFFF" opacity="0.92"/>
+<text x="1005.0" y="374.0" font-size="12" font-weight="500" fill="#1B1B1F" text-anchor="middle">sums</text>
+<rect x="394.4" y="467.0" width="151.2" height="17" fill="#FFFFFF" opacity="0.92"/>
+<text x="470.0" y="479.0" font-size="12" font-weight="500" fill="#1B1B1F" text-anchor="middle">carried over on re-run</text>
+<rect x="402.6" y="660.0" width="134.7" height="18" fill="#FFFFFF" opacity="0.92"/>
+<text x="470.0" y="673.0" font-size="13" font-weight="700" fill="#E8432E" text-anchor="middle">approved → written</text>
+<text x="60.0" y="772.0" font-size="12" font-weight="400" fill="#8A9AA6" text-anchor="start">A group of tickets becomes a card only with at least 6 tickets and a shared core of 2 terms used by ≥ 55 % of them (no invented evidence).</text>
+<text x="60.0" y="790.0" font-size="12" font-weight="400" fill="#8A9AA6" text-anchor="start">Re-runs keep people's decisions on the card that shares most of its tickets (Jaccard ≥ 0.5).</text>
+<text x="60.0" y="808.0" font-size="12" font-weight="400" fill="#8A9AA6" text-anchor="start">Ticket text is staged only while grouping and then deleted; cards keep keys, counts and up to five example summaries.</text>
+</svg>

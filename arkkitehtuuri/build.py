@@ -1,4 +1,4 @@
-"""Build the Fifteen Days architecture diagrams (English) with the bank's generator.
+"""Build the AI Opportunity Radar architecture diagrams (English) with the bank's generator.
 
 Run from anywhere:  python build.py
 Needs the bank at ../../arkkitehtuurikuvat/01-context-layer/tools (relative to this file).
@@ -37,7 +37,7 @@ bd.GROUP_LABELS = {
 FOOT_FI = ("Kortit samoilla paikoilla kaikissa kuvissa: ABB vs. SBB vertailtavissa laatikko laatikolta. "
            "Tila julkisista lähteistä 11/2026, tarkista ennen asiakaskäyttöä.")
 FOOT_EN = ("Cards sit in the same place in every diagram, so ABB and SBB compare box by box. "
-           "Status from Atlassian docs (30 Nov 2026), verified by deploying the app (1 Dec 2026).")
+           "Status from Atlassian docs (2 Dec 2026), verified by deploying the app (3 Dec 2026).")
 COMMON = {
     FOOT_FI: FOOT_EN,
     ">PYYNTÖPOLKU<": ">REQUEST PATH<",
@@ -84,12 +84,12 @@ STATUS_ABB = {
 # 1. ABB usage (vendor-neutral)
 bd.STATUS = STATUS_ABB
 a = spec.ABB_USE
-bd.build_sbb("abb", a, "abb-fifteen-days.svg", a["name"])
+bd.build_sbb("abb", a, "abb-radar.svg", a["name"])
 
 # 2. SBB on Atlassian, 3. request paths
 REPL = ATLASSIAN
 bd.STATUS = STATUS_SBB
-bd.build_sbb("sbb", spec.SBB, "sbb-atlassian.svg", "Fifteen Days on Atlassian – Forge & Rovo (SBB)")
+bd.build_sbb("sbb", spec.SBB, "sbb-atlassian.svg", "AI Opportunity Radar on Atlassian – Forge & Rovo (SBB)")
 for fname, p in spec.PATHS.items():
     bd.build_path(fname, p, ("sbb", spec.SBB))
 
