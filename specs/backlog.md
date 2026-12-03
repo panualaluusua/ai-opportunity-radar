@@ -52,6 +52,9 @@ Jira required + Confluence optional.
       possible on a Free site (passed on the demo site).
 
 ## Backlog (not now)
+- Validation follow-ups (3 Dec): concentration rule not confirmed on the held-out synthetic set; an IT-service pack
+  (access, accounts, alerts) would name IT queues correctly; titles on IT tickets can still carry boilerplate
+  ("Received install", "- A Support Ticket was forwarded…"): strip known e-mail prefixes in the title.
 - Sample ledger (`sample:<project>:<index>` in storage) skips a ticket the person later deleted; add "Reset sample
   ledger" if judges ever need to reload into a recreated project with the same key.
 - Synthetic data: a ticket's summary and text pick slot values (job title, app) independently, so they can disagree

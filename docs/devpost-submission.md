@@ -97,11 +97,12 @@ idea, and more taxonomy packs (IT service management, customer support).
 
 ### Validation on real tickets
 
-We fixed success criteria before running the radar on 2,229 real IT support tickets (Zenodo, CC BY 4.0) that experts
-had labelled. The first run failed: e-mail boilerplate held some cards together. We added one rule (a card's key words
-must belong mostly to that card); the second run found the textbook automation candidates (file-share access 567
-tickets, shared mailboxes 197, account creation 152) with 86 % of cards judged one clear request in a blind review and
-label purity 0.94 (chance: 0.36). Full report: `validation/README.md`.
+We fixed success criteria before each run. On 2,229 real IT support tickets (Zenodo, CC BY 4.0) the first run failed
+(e-mail boilerplate held some cards together); after one rule (a card's key words must belong mostly to that card) the
+radar found the textbook automation candidates: the five biggest cards hold 48 % of all tickets (file-share access,
+shared mailboxes, new accounts, end-of-life removals, security-tool alerts), 86 % of cards were one clear request in a
+blind review. A held-out check on an LLM-generated dataset with little repetition found almost nothing (9 % of tickets
+in cards): the radar shows impact where work repeats and says so when it does not. Full report: `validation/README.md`.
 
 ## Gallery
 

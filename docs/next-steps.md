@@ -22,6 +22,11 @@ Livenä opittua (korjattu ja dokumentoitu koodiin):
 "Check again"), turhat scopet pois (development 3.0.0, asennus päivitetty, ei uutta suostumusta), Rovo-eval 4–6 läpi
 (rivi 8 vaatii toisen käyttäjän), `INSTALL.md`-luonnos (asennuslinkki tulee production-deployn jälkeen).
 
+**3.12. klo 18 – toinen aineisto + liiketoimintavaikutus:** HF customer-support-tickets (synteettinen, LLM-tuotettu,
+CC BY-NC): jäädytetty radar EI näyttänyt vaikutusta (kattavuus 9 %, top-5 3 %, vakaus 32 %); oikealla Zenodo-datalla
+jälkikäteen top-5 = 48 % tiketeistä, ~52 % toimeenpantavissa korteissa. Johtopäätös `validation/README.md`:
+vaikutusta syntyy siellä, missä työ toistuu; keskittymissääntö ei vahvistunut näkemättömällä datalla.
+
 **3.12. klo 17 – validointi ja hiominen:**
 - Validointi oikeilla tiketeillä (Zenodo 7648117, CC BY 4.0, 2 229 IT-tukitikettiä, 7 asiantuntijaluokkaa):
   ajo 1 sellaisenaan EI läpäissyt ennalta kirjattuja kriteerejä (sokkoarvio 66 %, 12 % sekakortteja sähköpostin

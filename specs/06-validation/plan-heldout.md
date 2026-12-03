@@ -43,3 +43,6 @@ otherwise **no impact shown**. The report also re-computes B1–B3 for the Zenod
 Hours saved need handling time per ticket; neither dataset has it. The report gives no hour or euro figure for these
 datasets. It shows the formula a customer would use (tickets a month × minutes per ticket × share automated) and where
 the radar takes those numbers from in Jira (worklogs, dates), as in the live sample run.
+
+## Outcome (3 Dec 2026)
+No impact shown on the held-out synthetic set: B1 3 %, B2 2 %, B3 4 %, B4 2 of 5; grouping fails M1, M1b, M4, M5 (M3 passes, 75 %). Zenodo real data, post hoc: B1 48 %, B2 ≈ 52 %, B3 62 %. Summary: `validation/README.md`.
