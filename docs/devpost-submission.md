@@ -1,7 +1,7 @@
 # Devpost submission – copy-paste texts (draft)
 
-Drafted 3 Dec 2026. Paste field by field into the Codegeist 2026 form. Placeholders: `<YOUTUBE URL>`,
-`<INSTALL LINK>`, https://github.com/panualaluusua/ai-opportunity-radar. Every number below comes from the sample set and the live run on the demo site
+Drafted 3 Dec 2026. Paste field by field into the Codegeist 2026 form. Placeholder: `<YOUTUBE URL>`.
+Every number below comes from the sample set and the live run on the demo site
 (3 Dec 2026); re-check after any data change.
 
 ---
