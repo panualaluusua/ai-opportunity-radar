@@ -42,6 +42,6 @@ UI, agent, video) depends on this set, so it comes first (lesson 3.1 from Fiftee
 ## Acceptance
 - The set is deterministic (seeded): same input → same tickets; summaries unique within a project.
 - Loader plan shows what will be created and what exists; writes only after the person confirms; one step per call
-  (each step ≤ 10 tickets; projects can be created by the app if the person is a Jira admin); safe to re-run (matches on summary in code, never duplicates); audit records ids only.
+  (each step ≤ 10 tickets). The person creates the five projects first: Forge apps cannot create Jira projects as the user (NEEDS_AUTHENTICATION, seen live 3 Dec 2026); the UI shows step 1 with the keys, a link to Jira and "Check again"; safe to re-run (matches on summary in code, never duplicates); audit records ids only.
 - Unit tests: counts per pattern and project, uniqueness, date window, marker present, no person names, step plan
   and resume logic, issue field shape.

@@ -18,8 +18,13 @@ Livenä opittua (korjattu ja dokumentoitu koodiin):
 - Ensimmäinen pilot brief meni vahingossa tilaan "Employee Onboarding" (listan ensimmäinen) → siirretty roskakoriin,
   luotu uudelleen AIRADARiin; tilaa ei enää valita oletuksena.
 
-**Seuraavaksi:** eval-rivit 4–6 ja 8 (CREATE/TRIGGER-vahvistukset, toinen käyttäjä), INSTALL.md + tuomarin ohje
-projektien luomisesta, puhdas asennus Free-sivustolle (panualaluusua: ilman Rovoa, vain UI), video.
+**Tehty klo 7.45 mennessä:** appi ei enää yritä luoda projekteja (UI: "Step 1: create these projects", linkki Jiraan,
+"Check again"), turhat scopet pois (development 3.0.0, asennus päivitetty, ei uutta suostumusta), Rovo-eval 4–6 läpi
+(rivi 8 vaatii toisen käyttäjän), `INSTALL.md`-luonnos (asennuslinkki tulee production-deployn jälkeen).
+
+**Seuraavaksi (Panun luvalla):** production-deploy + jakolinkki INSTALL.md:hen, puhdas asennus Free-sivustolle
+panualaluusua (ilman Rovoa, vain UI) tuomaripolun testiksi, eval-rivi 8 toisella käyttäjällä, video ja Devpost-tekstit.
+Ilman lupaa jatkettavissa: arkkitehtuurikuvat (`arkkitehtuuri/`), Devpost-luonnokset, slice 6 (validointi julkisella datalla).
 
 ## Added 2 Dec evening (Panu's request)
 - **Opportunity Matrix as the main view:** bubble chart volume × automation potential, bubble = logged hours, purple =
