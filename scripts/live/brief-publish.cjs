@@ -1,0 +1,33 @@
+// Recreates the commission card's pilot brief in AIRADAR and publishes the executive summary there (live, via the UI).
+const { open, app } = require('./cdp.cjs');
+(async () => {
+  const out = process.argv[2] || '.';
+  const { browser, page } = await open();
+  await page.setViewportSize({ width: 1500, height: 950 });
+  const f = await app(page);
+  await f.waitForSelector('.opp-svg .bubble', { timeout: 90000 });
+  const bubbles = f.locator('.bubble.xfn');
+  for (let i = 0; i < (await bubbles.count()); i++) if (/commission/i.test((await bubbles.nth(i).getAttribute('aria-label')) ?? '')) await bubbles.nth(i).click();
+  const d = f.locator('.detail');
+  await d.waitFor();
+  await d.locator('summary', { hasText: 'Deleted the page?' }).click();
+  const sel = d.locator('select[aria-label="Confluence space for a new pilot brief"]');
+  await page.waitForTimeout(3000);
+  const opt = await sel.locator('option', { hasText: '(AIRADAR)' }).getAttribute('value');
+  await sel.selectOption(opt);
+  await d.getByRole('button', { name: 'Create it again' }).click();
+  await page.waitForTimeout(8000);
+  console.log('brief:', (await f.locator('.banner').allInnerTexts()).join(' | ').slice(0, 300));
+  await d.getByRole('button', { name: 'Close card' }).click().catch(() => d.getByText('Close').click());
+  await f.getByRole('tab', { name: /Publish executive summary/ }).click();
+  await page.waitForTimeout(4000);
+  const ps = f.locator('section.card select');
+  const v = await ps.locator('option', { hasText: '(AIRADAR)' }).getAttribute('value');
+  await ps.selectOption(v);
+  await f.getByRole('button', { name: 'Publish…' }).click();
+  await f.locator('.confirm').getByRole('button', { name: 'Publish' }).click();
+  await page.waitForTimeout(8000);
+  console.log('publish:', (await f.locator('.banner').allInnerTexts()).join(' | ').slice(0, 300));
+  await page.screenshot({ path: out + '/live-06-published.png' });
+  await browser.close();
+})().catch((e) => { console.error(String(e)); process.exit(1); });

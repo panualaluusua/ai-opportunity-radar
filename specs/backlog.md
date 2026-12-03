@@ -52,6 +52,11 @@ Jira required + Confluence optional.
       possible on a Free site (passed on the demo site).
 
 ## Backlog (not now)
+- Synthetic data: a ticket's summary and text pick slot values (job title, app) independently, so they can disagree
+  (the Rovo agent noticed). Reuse the summary's values in the text (changes the generated set: reload needed).
+- Rovo explain: fit detail is paraphrased loosely ("100 % similarity"); reword the fit detail in `views.ts`.
+- Pilot brief / summary titles use the kind label + one ticket summary (e.g. "deal D-4627"); a generic title per kind
+  would read better for leadership (Rovo could suggest one; person renames today).
 - Keep cards that no longer match after a re-run when people decided on them (now dropped; decision stays in audit).
 - Clustering margin is narrow (threshold 0.13–0.15): validate on a public dataset (slice 6) and consider a
   per-site threshold or automatic threshold choice.

@@ -2,14 +2,24 @@
 
 Updated 3 Dec 2026 (night session). Read this first in a new session. Deadline: **Tue 22 Dec 2026 22:00 Helsinki**.
 
-## Tila 3.12. aamulla (suomeksi)
-- Panu rekisteröi apin (app id `3752bdf8-7c5e-48e2-a8c8-d1bbcae391da`). `forge lint` puhdas, deploy development 2.2.0
-  (kelpaa Runs on Atlassian -ohjelmaan), asennettu one-atlas-qtdv:lle Jiraan ja Confluenceen.
-  Appin sivu: https://one-atlas-qtdv.atlassian.net/jira/apps/3752bdf8-7c5e-48e2-a8c8-d1bbcae391da/e277841e-6e6f-49af-bb44-0ee046bd6569
-- **Odottaa Panua:** "Allow access" -suostumus appin sivulla (asUser-OAuth). Ilman sitä mikään Jira-kutsu ei toimi.
-- Sivustolla on jo projektit ITS ja PROC (eivät radarin) → esimerkkidatan oletusavaimet BWIT/BWHR/BWFIN/BWPRC/BWSAL.
-- Seuraavaksi: aja `node scripts/live/sample-load.cjs docs/screenshots/live` (Chrome-profiili `codegeist-2026/video/.profile`
-  portissa 9333), tarkista kortit, sitten Rovo-eval (`evals/rovo-chat.md`).
+## Tila 3.12. klo 7.20 (suomeksi)
+**Toimii livenä one-atlas-qtdv:llä (development 2.10.0):** esimerkkidata apin kautta (5 BW-projektia, 381 tikettiä,
+worklogit, 46 linkkiä, uudelleenavaukset) → louhinta → 12 korttia, provisioketju 39 tikettiä / 13 tapausta /
+41 % uudelleenavattu → pisteytys + hyväksyntä → pilot brief ja executive summary Confluence-tilassa **AIRADAR**
+→ Rovo-agentti vastaa (eval-rivit 1, 2, 3, 7 ok). Kuvat: `docs/screenshots/live/`.
+
+Livenä opittua (korjattu ja dokumentoitu koodiin):
+- **asUser ei toimi async-event-kuluttajassa** (AUTH_TYPE_UNAVAILABLE) → tiketit luetaan käyttäjänä UI:sta vaiheittain
+  (`mineStep`), vain ryhmittely ajetaan taustalla; Rovo-action lukee itse 35 s ajan.
+- **Jira-projektin luonti asUser-kutsulla ei onnistu** (NEEDS_AUTHENTICATION → suostumussilmukka) → appi pyytää luomaan
+  projektit itse. Tuomaripolku: tuomari luo 5 projektia (tai valitsee tyhjät) ennen "Create sample data" → INSTALL.md:hen.
+- Business-pohjan työnkulku To Do → Done → Reopen (ei In Progress) → uudelleenavaus mihin tahansa ei-valmis-tilaan.
+- POST /issueLink palauttaa tyhjän 201 → vastauksen jäsennys sietää tyhjän rungon.
+- Ensimmäinen pilot brief meni vahingossa tilaan "Employee Onboarding" (listan ensimmäinen) → siirretty roskakoriin,
+  luotu uudelleen AIRADARiin; tilaa ei enää valita oletuksena.
+
+**Seuraavaksi:** eval-rivit 4–6 ja 8 (CREATE/TRIGGER-vahvistukset, toinen käyttäjä), INSTALL.md + tuomarin ohje
+projektien luomisesta, puhdas asennus Free-sivustolle (panualaluusua: ilman Rovoa, vain UI), video.
 
 ## Added 2 Dec evening (Panu's request)
 - **Opportunity Matrix as the main view:** bubble chart volume × automation potential, bubble = logged hours, purple =

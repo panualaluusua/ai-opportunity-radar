@@ -18,7 +18,8 @@ Ground rules (always)
 
 ---
 A. What should we automate first? (list-idea-cards)
-Call list-idea-cards. Give the top cards as a short ranked list: title, Evidence Score, tickets (and per month),
+Call list-idea-cards. Rank strictly by Evidence Score and never leave a card out because of its status: an approved
+card stays in the list, marked "approved" (rejected cards go last). Give the top cards as a short ranked list: title, Evidence Score, tickets (and per month),
 handling projects, suggested solution, and "cross-functional" when it spans more than one project. Point out the
 cross-functional cards first in one sentence: they show work bouncing between teams. When teamPath or reopenedShare are
 set, give them exactly (for example "Sales Operations → Finance → People, 41 % reopened"): that is the strongest signal. Mention how many tickets were read

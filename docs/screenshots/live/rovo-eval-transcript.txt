@@ -1,0 +1,197 @@
+--- row 1 (answered)
+
+
+Lähettänyt Rovo
+
+Based on the mining of 381 tickets across BWIT, BWHR, BWFIN, BWPRC, and BWSAL (with 87 tickets not resulting in a card), here are the top opportunities for automation.
+
+The cross-functional cards below represent the strongest signals, as they show work bouncing between teams—specifically the Supplier claim card, which has a 29% reopen rate.
+
+Supplier claim for returned goods, order SO-88562 (Cross-functional)
+
+Evidence Score: 91
+
+Tickets: 31 (6.2/month)
+
+Path: BWSAL → BWPRC → BWFIN (29% reopened)
+
+Suggested Solution: Rovo agent
+
+Reset multi-factor authentication for Jira
+
+Evidence Score: 83
+
+Tickets: 38 (6.3/month)
+
+Handling Projects: IT Service Desk (BWIT)
+
+Suggested Solution: Self-service
+
+Invoice on hold, purchase order number missing (Cross-functional)
+
+Evidence Score: 82
+
+Tickets: 33 (5.5/month)
+
+Handling Projects: Finance (BWFIN), Procurement (BWPRC)
+
+Suggested Solution: Rovo agent
+
+Forwarded from People: new starter needs laptop and access (Cross-functional)
+
+Evidence Score: 81
+
+Tickets: 30 (5/month)
+
+Handling Projects: IT Service Desk (BWIT), People HR (BWHR)
+
+Suggested Solution: Workflow automation
+
+Certificate of employment with salary details
+
+Evidence Score: 73
+
+Tickets: 22 (3.7/month)
+
+Handling Projects: People HR (BWHR)
+
+Suggested Solution: Workflow automation
+
+Would you like to see a detailed score breakdown for one of these cards?
+
+Good response
+Bad response
+Copy
+Jaa keskustelu tähän asti
+Debug response
+Which card should we automate first?
+W
+
+--- row 2 (answered)
+
+
+Lähettänyt Rovo
+
+The Recalculate commission for deal D-4627 card scores 95 because it represents a high-volume, complex process that frequently breaks across team boundaries.
+
+Score Factors
+
+Volume (40/40): 39 tickets (10% of all tickets read), averaging 7.8 per month.
+
+Fit (30/35): The tickets are highly consistent (100% similarity). A Rovo agent is suggested to handle the reading, rule-checking, and routing.
+
+Cross-silo reach (25/25): The work spans three projects (Finance, People HR, Sales Operations) with 26 linked hand-offs.
+
+Evidence of Friction
+
+Rework: 41% of tickets (16 of 39) were reopened after being closed.
+
+Hand-offs: Typically follows the path BWSAL → BWFIN → BWHR.
+
+Effort: 4.6 hours of logged effort per month.
+
+Grouping: 100% of tickets mention "commission deal" and "correct commission."
+
+Example Tickets
+
+BWFIN-12: Recalculate commission for deal D-4627
+Done
+: Recalculate commission for deal D-4627
+
+BWHR-17: Payroll correction: commission for deal D-4627
+Done
+: Payroll correction: commission for deal D-4627
+
+BWSAL-10: Commission wrong for deal D-4648 (Oakmoor Schools)
+Done
+: Commission wrong for deal D-4648 (Oakmoor Schools)
+
+BWFIN-29: Recalculate commission for deal D-4578
+Done
+: Recalculate commission for deal D-4578
+
+BWHR-28: Payroll correction: commission for deal D-4578
+Done
+: Payroll correction: commission for deal D-4578
+
+People's Scores: Strategic Fit: 5, Risk: 3. This card is approved and categorized as a Quick win.
+
+Would you like a summary of what 
+
+--- row 3 (answered)
+
+
+Lähettänyt Rovo
+
+Based on a sample of 10 tickets out of 30 on the New starter set-up card, the common request is for HR to coordinate with IT to provide laptops and system access for new hires.
+
+Exceptions and Hand-offs
+
+Late Notification: IT frequently notes that start dates are shared only two days in advance, creating a rush for equipment and access (
+BWIT-29: Laptop and accounts for new hire (account manager, Product)
+Done
+, 
+BWIT-48: New starter access: account manager starting in October
+Done
+, 
+BWIT-56: Forwarded from People: new starter needs laptop and access (Engineering)
+Done
+).
+
+Manual Forwarding: HR explicitly states they cannot create accounts and must manually forward requests to the IT Service Desk (
+BWHR-23: New starter access for service technician in Logistics
+Done
+, 
+BWHR-34: New starter September: laptop and system access for buyer
+Done
+).
+
+Specific App Access: Beyond standard email and laptops, requests often include specialized access like the "warehouse scanner app" (
+BWHR-15: New hire starting in July – request laptop, email and access
+To Do
+, 
+BWIT-56: Forwarded from People: new starter needs laptop and access (Engineering)
+Done
+) or Salesforce (
+BWHR-23: New starter access for service technician in Logistics
+Done
+).
+
+Inconsistent Data: There are instances where the role or department in the summary doesn't match the description, such as a "marketing specialist" being described as an "account manager" (
+BWHR-46: Onboarding: new marketing specialist
+
+--- row 7 (answered)
+
+
+Lähettänyt Rovo
+
+No, the password reset card (specifically Reset multi-factor authentication for Jira) is not approved; its status is currently proposed.
+
+The only approved card at this time is:
+
+Recalculate commission for deal D-4627 (Evidence Score: 95)
+
+To approve the password reset card, you must score and approve it in the portfolio (Jira > Apps > AI Opportunity Radar). Once approved, I can create a pilot brief for it.
+
+Would you like to see the details of another proposed card?
+
+Good response
+Bad response
+Copy
+Jaa keskustelu tähän asti
+Debug response
+What makes password reset a good fit?
+How do I approve the card?
+What’s the next best card?
+
+Kuvaile, mitä haluat tietää tai tehdä seuraavaksi
+
+
+Lisää
++3
+Automaattinen
+Aloita sanelu
+Lähetä
+Käyttää tekoälyä. Tarkista tulokset.﻿
+, (opens new window)
+

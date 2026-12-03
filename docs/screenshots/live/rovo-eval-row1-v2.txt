@@ -1,0 +1,59 @@
+--- row 1 (answered)
+
+
+Lähettänyt Rovo
+
+Based on the mining of 381 tickets across BWIT, BWHR, BWFIN, BWPRC, and BWSAL (with 87 tickets not resulting in a card), here are the top opportunities for automation ranked by Evidence Score.
+
+The cross-functional cards for commission recalculation, supplier claims, and missing PO numbers show significant work bouncing between teams, often with high reopen rates.
+
+Exceptions and blocked work: Recalculate commission for deal D-4627
+
+Evidence Score: 95 (Approved - Quick win)
+
+Tickets: 39 (7.8/mo)
+
+Handling Projects: Finance, People HR, Sales Operations
+
+Path: BWSAL → BWFIN → BWHR, 41 % reopened
+
+Suggested Solution: Rovo agent (Cross-functional)
+
+Exceptions and blocked work: Supplier claim for returned goods, order SO-88562
+
+Evidence Score: 91 (Proposed)
+
+Tickets: 31 (6.2/mo)
+
+Handling Projects: Finance, Procurement, Sales Operations
+
+Path: BWSAL → BWPRC → BWFIN, 29 % reopened
+
+Suggested Solution: Rovo agent (Cross-functional)
+
+Access and sign-in problems: Reset multi-factor authentication for Jira
+
+Evidence Score: 83 (Proposed)
+
+Tickets: 38 (6.3/mo)
+
+Handling Projects: IT Service Desk
+
+Suggested Solution: Self-service
+
+Exceptions and blocked work: Invoice on hold, purchase order number missing
+
+Evidence Score: 82 (Proposed)
+
+Tickets: 33 (5.5/mo)
+
+Handling Projects: Finance, Procurement
+
+Suggested Solution: Rovo agent (Cross-functional)
+
+New starter set-up: Forwarded from People: new starter needs laptop and access
+
+Evidence Score: 81 (Proposed)
+
+Tickets: 30 
+

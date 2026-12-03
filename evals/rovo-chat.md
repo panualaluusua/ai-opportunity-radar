@@ -16,4 +16,4 @@ Run after each prompt or action change, after loading the sample data and one fi
 
 | Date | App version | Pass | Notes |
 |---|---|---|---|
-| – | not deployed yet (app not registered) | – | – |
+| 2026-12-03 | development 2.9.0–2.10.0, sample set in BW* projects, commission card approved | 1, 2, 3, 7 pass (1 after prompt fix in 2.10.0); 4–6, 8 not run | 1 (2.9.0): left out the approved commission card (95) → prompt now ranks by score regardless of status; 2.10.0: commission first, "Approved – Quick win", path and 41 % reopened. 2: all three factors, 26 hand-offs, 16/39 reopened, 5 linked examples; paraphrased fit as "100 % similarity" (the result says 100 % of the similarity needed) – minor. 3: sample of 10 of 30, late start dates, HR forwards to IT, every claim with keys; also spotted that synthetic job titles differ between summary and text (generator picks the slot twice) – data fix in backlog. 7: "proposed", names the approved card, points to the portfolio. Transcripts: `docs/screenshots/live/rovo-eval-*.txt`. |
