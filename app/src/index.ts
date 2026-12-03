@@ -15,39 +15,50 @@ const log = (action: string, detail: Record<string, unknown>) => console.log(JSO
 type Req = { payload: Record<string, any>; context: { accountId?: string } };
 const actor = (req: Req) => req.context?.accountId ?? null;
 const resolver = new Resolver();
+// Log which resolver failed (name and error type only, never payloads – rule 4), then rethrow so Forge can react
+// (for example by asking the person for consent).
+const define = (name: string, fn: (req: Req) => Promise<unknown>) =>
+  resolver.define(name, async (req) => {
+    try {
+      return await fn(req as unknown as Req);
+    } catch (e) {
+      console.error(JSON.stringify({ resolver: name, error: String((e as Error)?.name ?? ''), message: String((e as Error)?.message ?? e).slice(0, 200) }));
+      throw e;
+    }
+  });
 
-resolver.define('portfolio', async () => {
+define('portfolio', async () => {
   const env = await forgeEnv();
   const [p, run] = await Promise.all([portfolio(env), latestRun(env)]);
   return { ...p, run: run && { ...run, ticketKeys: undefined } };
 });
-resolver.define('runStatus', async () => {
+define('runStatus', async () => {
   const run = await latestRun(await forgeEnv());
   return run && { ...run, ticketKeys: undefined };
 });
-resolver.define('projects', async () => {
+define('projects', async () => {
   const r = await (await forgeEnv()).jira.listProjects();
   return r.body ?? [];
 });
-resolver.define('startMining', async (req: Req) => {
+define('startMining', async (req: Req) => {
   const r = await startMining(await forgeEnv(), actor(req), req.payload.projects);
   log('start-mining', { ok: r.ok, runId: r.ok ? r.value.id : undefined });
   return r.ok ? { ok: true, run: { ...r.value, ticketKeys: undefined } } : r;
 });
-resolver.define('score', async (req: Req) => scoreCardSvc(await forgeEnv(), req.payload.cardId, req.payload, actor(req)));
-resolver.define('rename', async (req: Req) => renameSvc(await forgeEnv(), req.payload.cardId, req.payload.title, actor(req)));
-resolver.define('decide', async (req: Req) => decideSvc(await forgeEnv(), req.payload.cardId, req.payload.status, actor(req)));
-resolver.define('spaces', async () => spaces(await forgeEnv({ checkConfluence: true })));
-resolver.define('publish', async (req: Req) => publishPortfolio(await forgeEnv({ checkConfluence: true }), req.payload.spaceId, actor(req)));
-resolver.define('pilotBrief', async (req: Req) =>
+define('score', async (req: Req) => scoreCardSvc(await forgeEnv(), req.payload.cardId, req.payload, actor(req)));
+define('rename', async (req: Req) => renameSvc(await forgeEnv(), req.payload.cardId, req.payload.title, actor(req)));
+define('decide', async (req: Req) => decideSvc(await forgeEnv(), req.payload.cardId, req.payload.status, actor(req)));
+define('spaces', async () => spaces(await forgeEnv({ checkConfluence: true })));
+define('publish', async (req: Req) => publishPortfolio(await forgeEnv({ checkConfluence: true }), req.payload.spaceId, actor(req)));
+define('pilotBrief', async (req: Req) =>
   createPilotBrief(await forgeEnv({ checkConfluence: true }), req.payload.cardId, req.payload.spaceId, actor(req)),
 );
-resolver.define('siteUrl', async () => (await forgeEnv()).siteUrl());
+define('siteUrl', async () => (await forgeEnv()).siteUrl());
 
 // Slice 1: sample data. The UI shows the plan and asks the person to confirm before the first sampleStep call.
-resolver.define('sampleTargets', async () => sampleTargets(await forgeEnv(), sampleSet));
-resolver.define('samplePlan', async (req: Req) => samplePlan(await forgeEnv(), sampleSet, req.payload.targets));
-resolver.define('sampleStep', async (req: Req) => {
+define('sampleTargets', async () => sampleTargets(await forgeEnv(), sampleSet));
+define('samplePlan', async (req: Req) => samplePlan(await forgeEnv(), sampleSet, req.payload.targets));
+define('sampleStep', async (req: Req) => {
   const r = await runSampleStep(await forgeEnv(), sampleSet, req.payload.targets, req.payload.stepId, actor(req));
   log('sample-step', { step: req.payload.stepId, ok: r.ok, created: r.ok ? r.value.created.length : 0 });
   return r;

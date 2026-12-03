@@ -70,19 +70,37 @@ export const forgeJira: JiraPort = {
     return result(await jira(route`/rest/api/3/issue/${issueKey}/transitions`, { method: 'POST', body: JSON.stringify({ transition: { id: transitionId } }) }));
   },
   async createProject(key, name) {
-    const me = await result<{ accountId: string }>(await jira(route`/rest/api/3/myself`));
-    if (!me.body) return { status: me.status, body: null };
+    let step = 'myself';
+    try {
+      const me = await result<{ accountId: string }>(await jira(route`/rest/api/3/myself`));
+      if (!me.body) return { status: me.status, body: null };
+      step = 'create';
+      return await createProjectAs(key, name, me.body.accountId);
+    } catch (e) {
+      const name = String((e as Error)?.name ?? e);
+      console.error(JSON.stringify({ action: 'create-project', step, error: name }));
+      // Seen live 3 Dec 2026: creating a project as the user ends in NEEDS_AUTHENTICATION_ERR even after consent,
+      // and rethrowing makes Forge ask for consent again in a loop. Report "not allowed" so the person creates the
+      // project in Jira instead.
+      if (/NEEDS_AUTHENTICATION/.test(name)) return { status: 403, body: null };
+      throw e;
+    }
+  },
+};
+
+async function createProjectAs(key: string, name: string, leadAccountId: string): Promise<HttpResult<{ id: number | string; key: string }>> {
+  {
     return result(
       await jira(route`/rest/api/3/project`, {
         method: 'POST',
         body: JSON.stringify({
-          key, name, leadAccountId: me.body.accountId, projectTypeKey: 'business',
+          key, name, leadAccountId, projectTypeKey: 'business',
           projectTemplateKey: 'com.atlassian.jira-core-project-templates:jira-core-simplified-task-tracking',
         }),
       }),
     );
-  },
-};
+  }
+}
 
 type PageList = { results: Array<{ id: string; title: string; version?: { number?: number } }> };
 

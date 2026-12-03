@@ -54,7 +54,7 @@ describe('sample data service', () => {
     const env = memoryEnv(w, businessPack);
     const r = await runSampleStep(env, set, targets, 'project:it', 'acc-1');
     expect(r.ok).toBe(false);
-    expect(!r.ok && r.error).toMatch(/Jira admin rights/);
+    expect(!r.ok && r.error).toMatch(/cannot create project BWIT/);
   });
   it('rejects bad keys and duplicate projects', async () => {
     const env = memoryEnv(memoryWorld(), businessPack);

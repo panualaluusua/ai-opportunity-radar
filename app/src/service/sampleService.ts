@@ -153,7 +153,7 @@ export async function runSampleStep(env: Env, set: SampleSet, targets: unknown, 
         return res;
       }
       const r = await env.jira.createProject(target.key, target.name);
-      if (r.status === 401 || r.status === 403) throw new ServiceError(`You need Jira admin rights to create project ${target.key}. Create it yourself (any business or software project) and run the plan again.`);
+      if (r.status === 401 || r.status === 403) throw new ServiceError(`The app cannot create project ${target.key} for you. Create it in Jira (Projects > Create project, any business or software template, key ${target.key}), then press Review again.`);
       must(r, `Creating project ${target.key}`);
       res.created.push(target.key);
     } else {
