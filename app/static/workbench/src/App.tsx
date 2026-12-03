@@ -137,6 +137,7 @@ export function App() {
             ))}
             <span className="spacer" />
             <button className="link small" onClick={() => setShowSample(true)}>Sample data…</button>
+            <StartOver onDone={() => { setSelected(null); setNotice('Portfolio cleared. Mine tickets to build fresh cards.'); load(); }} onError={setError} />
           </nav>
           {(view === 'cards' || view === 'opportunity') && (
             <div className={card && view === 'cards' ? 'split' : ''}>
@@ -581,6 +582,27 @@ function CardDetail({ card, onChange, onClose, onError, onNotice }: {
         )}
       </div>
     </aside>
+  );
+}
+
+/** Start over: clears the cards and people's decisions from the app (not from Jira or Confluence), after a confirmation. */
+function StartOver({ onDone, onError }: { onDone: () => void; onError: (e: string) => void }) {
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!ask) return <button className="link small" onClick={() => setAsk(true)}>Start over…</button>;
+  return (
+    <span className="small">
+      Remove all cards and people's scores from the app? (Jira and Confluence stay as they are.){' '}
+      <button disabled={busy} onClick={async () => {
+        setBusy(true);
+        const r = await call<Outcome<{ removed: number }>>('startOver');
+        setBusy(false);
+        setAsk(false);
+        if (!r.ok) return onError(r.error);
+        onDone();
+      }}>Remove</button>{' '}
+      <button onClick={() => setAsk(false)}>Cancel</button>
+    </span>
   );
 }
 

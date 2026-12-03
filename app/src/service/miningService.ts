@@ -129,6 +129,24 @@ export async function fetchMining(env: Env, runId: unknown, budgetMs = 15_000): 
   });
 }
 
+/**
+ * Start over: removes the cards, their people's decisions and the run status from app storage, so the next mining run
+ * starts fresh. Writes nothing to Jira or Confluence (pages already published stay). The audit trail keeps everything.
+ */
+export async function startOver(env: Env, who: string | null): Promise<Outcome<{ removed: number }>> {
+  return guarded(async () => {
+    const prev = await latestRun(env);
+    if (prev && ['fetching', 'queued', 'grouping'].includes(prev.status) && env.now().getTime() - Date.parse(prev.updatedAt) < STALE_MS)
+      throw new ServiceError('A mining run is in progress. Wait for it to finish.');
+    const index = await env.store.get<CardIndex>(K.index);
+    for (const id of index?.ids ?? []) await env.store.delete(K.card(id));
+    await env.store.delete(K.index);
+    await env.store.delete(K.latestRun);
+    await env.audit({ action: 'start-over', at: env.now().toISOString(), who, ids: index?.ids ?? [], detail: { removed: index?.ids.length ?? 0 } });
+    return { removed: index?.ids.length ?? 0 };
+  });
+}
+
 export async function loadCards(env: Env): Promise<{ index: CardIndex | null; cards: IdeaCard[] }> {
   const index = (await env.store.get<CardIndex>(K.index)) ?? null;
   if (!index) return { index: null, cards: [] };

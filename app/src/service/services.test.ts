@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { memoryEnv, memoryWorld } from './memoryEnv';
 import { runSampleStep, samplePlan, sampleTargets } from './sampleService';
-import { fetchMining, latestRun, processMining, startMining, type MiningRun } from './miningService';
+import { fetchMining, latestRun, processMining, startMining, startOver, type MiningRun } from './miningService';
 import type { Env } from './ports';
 
 /** Drives a run like the UI does: fetch steps as the user, then the background grouping. */
@@ -214,6 +214,20 @@ describe('mining → portfolio → pilot brief', () => {
     expect((await findCard(env, 'zebra')).ok).toBe(false);
   });
 
+  it('starts over: removes cards and decisions, keeps the audit trail, then mines fresh', async () => {
+    const { w, env } = await loaded();
+    const s = await startMining(env, 'acc-1', ['BWIT', 'BWHR', 'BWFIN', 'BWPRC', 'BWSAL']);
+    await runAll(env, s.ok ? s.value.id : '');
+    const first = (await portfolio(env)).cards[0];
+    await scoreCardSvc(env, first.id, { strategicFit: 5, risk: 2 }, 'acc-1');
+    const r = await startOver(env, 'acc-1');
+    expect(r.ok && r.value.removed).toBe(12);
+    expect((await portfolio(env)).index).toBeNull();
+    expect(w.audit.some((a) => a.action === 'start-over')).toBe(true);
+    const s2 = await startMining(env, 'acc-1', ['BWIT', 'BWHR', 'BWFIN', 'BWPRC', 'BWSAL']);
+    await runAll(env, s2.ok ? s2.value.id : '');
+    expect((await portfolio(env)).cards.every((c) => c.human.strategicFit === null)).toBe(true);
+  });
   it('says so when Confluence is not installed', async () => {
     const env = memoryEnv(memoryWorld(), businessPack, { confluence: false });
     const r = await publishPortfolio(env, '1001', 'a');

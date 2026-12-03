@@ -2,7 +2,7 @@
 import Resolver from '@forge/resolver';
 import { buildBrightwaterSet } from './packs/sample/brightwater';
 import { forgeEnv, ticketTexts } from './platform/forge';
-import { fetchMining, latestRun, processMining, startMining } from './service/miningService';
+import { fetchMining, latestRun, processMining, startMining, startOver } from './service/miningService';
 import { createPilotBrief, decideSvc, findCard, portfolio, publishPortfolio, renameSvc, scoreCardSvc, spaces } from './service/portfolioService';
 import { runSampleStep, samplePlan, sampleTargets } from './service/sampleService';
 import { cardDetail, cardSummary, ticketView } from './service/views';
@@ -51,6 +51,7 @@ define('mineStep', async (req: Req) => {
   const r = await fetchMining(await forgeEnv(), req.payload.runId, 15_000);
   return r.ok ? { ok: true, run: { ...r.value, ticketKeys: undefined } } : r;
 });
+define('startOver', async (req: Req) => startOver(await forgeEnv(), actor(req)));
 define('score', async (req: Req) => scoreCardSvc(await forgeEnv(), req.payload.cardId, req.payload, actor(req)));
 define('rename', async (req: Req) => renameSvc(await forgeEnv(), req.payload.cardId, req.payload.title, actor(req)));
 define('decide', async (req: Req) => decideSvc(await forgeEnv(), req.payload.cardId, req.payload.status, actor(req)));

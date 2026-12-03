@@ -5,7 +5,7 @@ import type { IdeaCard } from './card';
 export class PortfolioRuleError extends Error {}
 
 export interface AuditEvent {
-  action: 'mine' | 'score' | 'decide' | 'rename' | 'publish' | 'pilot-brief' | 'sample-data';
+  action: 'mine' | 'score' | 'decide' | 'rename' | 'publish' | 'pilot-brief' | 'sample-data' | 'start-over';
   at: string;
   who: string | null;
   runId?: string;

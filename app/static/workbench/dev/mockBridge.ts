@@ -2,7 +2,7 @@
 // Jira/Confluence/Storage (src/service/memoryEnv.ts), so the preview exercises the same rules as the Forge resolver.
 // The background queue is simulated with a short delay. Never bundled in the Forge build.
 import { memoryEnv, memoryWorld } from '../../../src/service/memoryEnv';
-import { fetchMining, latestRun, processMining, startMining } from '../../../src/service/miningService';
+import { fetchMining, latestRun, processMining, startMining, startOver } from '../../../src/service/miningService';
 import { createPilotBrief, decideSvc, portfolio, publishPortfolio, renameSvc, scoreCardSvc, spaces } from '../../../src/service/portfolioService';
 import { runSampleStep, samplePlan, sampleTargets } from '../../../src/service/sampleService';
 import { buildBrightwaterSet } from '../../../src/packs/sample/brightwater';
@@ -53,6 +53,8 @@ export async function invoke(name: string, p: Record<string, any> = {}): Promise
       const r = await fetchMining(env, p.runId, 0);
       return r.ok ? { ok: true, run: strip(r.value) } : r;
     }
+    case 'startOver':
+      return startOver(env, me);
     case 'score':
       return scoreCardSvc(env, p.cardId, p, me);
     case 'rename':
