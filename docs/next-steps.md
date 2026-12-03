@@ -22,10 +22,12 @@ Livenä opittua (korjattu ja dokumentoitu koodiin):
 "Check again"), turhat scopet pois (development 3.0.0, asennus päivitetty, ei uutta suostumusta), Rovo-eval 4–6 läpi
 (rivi 8 vaatii toisen käyttäjän), `INSTALL.md`-luonnos (asennuslinkki tulee production-deployn jälkeen).
 
-**3.12. klo 7.50:** production-deploy tehty (luvalla). Jakolinkki kesken: developer consolen Distribution-sivu ei
-latautunut automaatiolle. Tee: https://developer.atlassian.com/console/myapps/3752bdf8-7c5e-48e2-a8c8-d1bbcae391da/manage/distribution
-→ Sharing → Jira + Confluence → kopioi linkki INSTALL.md:n ensimmäiselle riville. Sitten puhdas asennus panualaluusualle
-linkillä ja tuomaripolku INSTALL.md:n mukaan.
+**3.12. klo 12:** production 2.0.0 deployattu ja asennettu Free-sivustolle panualaluusua (Jira + Confluence).
+Jakolinkki odottaa: console vaatii julkisen tietosuoja-URL:n ja tukikanavan → kysytty Panulta julkista GitHub-repoa
+(`docs/privacy-policy.md` valmiina). Free-sivuston tuomaripolku odottaa Panun Allow access -klikkausta ja projekteja
+(`.\scripts\create-sample-projects.ps1 -Site panualaluusua.atlassian.net`). Tehty lisäksi: arkkitehtuurikuvat
+(`arkkitehtuuri/kuvat/`), Devpost-luonnos (`docs/devpost-submission.md`). Slice 6 (julkinen data) vaatii latausluvan
+(tiedosto, lähde, koko kerrotaan ennen latausta).
 
 **Seuraavaksi (Panun luvalla):** production-deploy + jakolinkki INSTALL.md:hen, puhdas asennus Free-sivustolle
 panualaluusua (ilman Rovoa, vain UI) tuomaripolun testiksi, eval-rivi 8 toisella käyttäjällä, video ja Devpost-tekstit.
