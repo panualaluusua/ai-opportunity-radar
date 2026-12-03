@@ -2,8 +2,7 @@ modules:
   rovo:agent:
     - key: radar-agent
       name: AI Opportunity Radar
-      description: Explains AI idea cards mined from your Jira tickets, summarises
-        their tickets and creates pilot briefs for approved cards.
+      description: Explains AI idea cards mined from Jira tickets and drafts pilot briefs.
       prompt: resource:prompts;agent.md
       conversationStarters:
         - What should we automate first?
@@ -136,13 +135,12 @@ resources:
 app:
   rovo:
     tag: radar
-    description: Mine Jira tickets for recurring work and turn it into scored AI
-      idea cards with evidence and pilot briefs
+    description: Finds recurring work in Jira tickets and turns it into scored AI idea cards
     keywords:
-      - ai-opportunities
-      - automation-discovery
-      - idea-portfolio
-      - business-teams
+      - ai-ideas
+      - automation
+      - ticket-mining
+      - portfolio
   runtime:
     name: nodejs22.x
     memoryMB: 512
