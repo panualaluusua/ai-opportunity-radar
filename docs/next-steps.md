@@ -22,12 +22,10 @@ Livenä opittua (korjattu ja dokumentoitu koodiin):
 "Check again"), turhat scopet pois (development 3.0.0, asennus päivitetty, ei uutta suostumusta), Rovo-eval 4–6 läpi
 (rivi 8 vaatii toisen käyttäjän), `INSTALL.md`-luonnos (asennuslinkki tulee production-deployn jälkeen).
 
-**3.12. klo 12:** production 2.0.0 deployattu ja asennettu Free-sivustolle panualaluusua (Jira + Confluence).
-Jakolinkki odottaa: console vaatii julkisen tietosuoja-URL:n ja tukikanavan → kysytty Panulta julkista GitHub-repoa
-(`docs/privacy-policy.md` valmiina). Free-sivuston tuomaripolku odottaa Panun Allow access -klikkausta ja projekteja
-(`.\scripts\create-sample-projects.ps1 -Site panualaluusua.atlassian.net`). Tehty lisäksi: arkkitehtuurikuvat
-(`arkkitehtuuri/kuvat/`), Devpost-luonnos (`docs/devpost-submission.md`). Slice 6 (julkinen data) vaatii latausluvan
-(tiedosto, lähde, koko kerrotaan ennen latausta).
+**3.12. klo 13.30:** repo julkinen (https://github.com/panualaluusua/ai-opportunity-radar, haara master), jakaminen
+päällä ("Sharing with anyone", Jira + Confluence), asennuslinkki `INSTALL.md`:ssä, Devpost-luonnoksessa vain
+YouTube-URL puuttuu. Free-sivusto panualaluusua: production asennettu; tuomaripolun testi odottaa Panun Allow access
+-klikkausta ja projekteja (`.\scripts\create-sample-projects.ps1 -Site panualaluusua.atlassian.net`).
 
 **Seuraavaksi (Panun luvalla):** production-deploy + jakolinkki INSTALL.md:hen, puhdas asennus Free-sivustolle
 panualaluusua (ilman Rovoa, vain UI) tuomaripolun testiksi, eval-rivi 8 toisella käyttäjällä, video ja Devpost-tekstit.
