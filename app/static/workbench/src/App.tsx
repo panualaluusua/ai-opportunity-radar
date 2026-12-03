@@ -62,11 +62,26 @@ export function App() {
   useEffect(() => void load(), [load]);
 
   const running = !!data?.run && ACTIVE.includes(data.run.status);
+  const fetching = data?.run?.status === 'fetching' ? data.run.id : null;
   useEffect(() => {
     if (!running) return;
     const t = setInterval(load, 2000);
     return () => clearInterval(t);
   }, [running, load]);
+  // Tickets are read as the user from this page, a few pages per call, until the run moves on to grouping.
+  useEffect(() => {
+    if (!fetching) return;
+    let stop = false;
+    (async () => {
+      while (!stop) {
+        const r = await call<{ ok: boolean; error?: string; run?: MiningRun }>('mineStep', { runId: fetching });
+        if (!r.ok) return setError(r.error ?? 'Reading tickets failed.');
+        setData((d) => d && r.run ? { ...d, run: r.run } : d);
+        if (r.run?.status !== 'fetching') return;
+      }
+    })();
+    return () => void (stop = true);
+  }, [fetching]);
 
   const updateCard = (c: IdeaCard) => setData((d) => d && { ...d, cards: d.cards.map((x) => (x.id === c.id ? c : x)) });
   const card = data?.cards.find((c) => c.id === selected) ?? null;
@@ -196,10 +211,10 @@ function RunStatus({ run }: { run: MiningRun }) {
   if (run.status === 'done' && !run.partial) return null;
   if (run.status === 'failed') return <div className="banner error">Mining run failed: {run.error}</div>;
   if (run.status === 'done') return <div className="banner warn">The last run stopped early after {run.fetched} tickets; the cards cover those tickets.</div>;
-  const label = run.status === 'queued' ? 'Waiting to start' : run.status === 'fetching' ? `Reading tickets: ${run.fetched} so far` : 'Grouping tickets into cards';
+  const label = run.status === 'queued' ? 'Tickets read; waiting for the background grouping' : run.status === 'fetching' ? `Reading tickets with your permissions: ${run.fetched} so far` : 'Grouping tickets into cards';
   return (
     <div className="banner info progress" role="status">
-      <span className="spinner" aria-hidden /> {label} in {run.projects.join(', ')}. This runs in the background; you can leave the page.
+      <span className="spinner" aria-hidden /> {label} in {run.projects.join(', ')}. {run.status === 'fetching' ? 'Keep this page open while tickets are read.' : 'This runs in the background; you can leave the page.'}
     </div>
   );
 }

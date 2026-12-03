@@ -2,7 +2,7 @@
 import Resolver from '@forge/resolver';
 import { buildBrightwaterSet } from './packs/sample/brightwater';
 import { forgeEnv, ticketTexts } from './platform/forge';
-import { latestRun, processMining, startMining } from './service/miningService';
+import { fetchMining, latestRun, processMining, startMining } from './service/miningService';
 import { createPilotBrief, decideSvc, findCard, portfolio, publishPortfolio, renameSvc, scoreCardSvc, spaces } from './service/portfolioService';
 import { runSampleStep, samplePlan, sampleTargets } from './service/sampleService';
 import { cardDetail, cardSummary, ticketView } from './service/views';
@@ -43,6 +43,12 @@ define('projects', async () => {
 define('startMining', async (req: Req) => {
   const r = await startMining(await forgeEnv(), actor(req), req.payload.projects);
   log('start-mining', { ok: r.ok, runId: r.ok ? r.value.id : undefined });
+  return r.ok ? { ok: true, run: { ...r.value, ticketKeys: undefined } } : r;
+});
+// Reads the next pages of the run's tickets as the user (well under the 25 s resolver limit); the UI calls it until
+// the run leaves 'fetching', then grouping runs in the background consumer.
+define('mineStep', async (req: Req) => {
+  const r = await fetchMining(await forgeEnv(), req.payload.runId, 15_000);
   return r.ok ? { ok: true, run: { ...r.value, ticketKeys: undefined } } : r;
 });
 define('score', async (req: Req) => scoreCardSvc(await forgeEnv(), req.payload.cardId, req.payload, actor(req)));
@@ -134,10 +140,20 @@ export async function startMiningAction(payload: { projects?: unknown }, context
   let projects = payload?.projects;
   if (!projects || !String(projects).trim()) projects = (await portfolio(env)).index?.projects;
   const r = await startMining(env, who(context), projects);
-  log('start-mining-action', { ok: r.ok });
-  return r.ok
-    ? { status: 'started', runId: r.value.id, projects: r.value.projects, detail: 'Mining runs in the background (usually under a minute for a few hundred tickets). Ask again for the cards when it is done.' }
-    : { status: 'error', detail: r.error };
+  if (!r.ok) return { status: 'error', detail: r.error };
+  // Read the tickets as the user inside the action's 55 s; grouping then runs in the background.
+  const t0 = Date.now();
+  let run = r.value;
+  while (run.status === 'fetching' && Date.now() - t0 < 35_000) {
+    const f = await fetchMining(env, run.id, 10_000);
+    if (!f.ok) return { status: 'error', detail: f.error };
+    run = f.value;
+  }
+  log('start-mining-action', { runId: run.id, status: run.status, fetched: run.fetched });
+  if (run.status === 'failed') return { status: 'error', detail: run.error };
+  return run.status === 'fetching'
+    ? { status: 'started', runId: run.id, ticketsRead: run.fetched, detail: 'Many tickets: open AI Opportunity Radar in Jira to finish reading them; the page continues the run.' }
+    : { status: 'started', runId: run.id, ticketsRead: run.fetched, projects: run.projects, detail: 'Tickets read; grouping runs in the background and usually takes under a minute. Ask again for the cards then.' };
 }
 
 export async function pilotBriefAction(payload: { card?: unknown; spaceId?: unknown }, context: ActionContext) {

@@ -2,7 +2,7 @@
 // Jira/Confluence/Storage (src/service/memoryEnv.ts), so the preview exercises the same rules as the Forge resolver.
 // The background queue is simulated with a short delay. Never bundled in the Forge build.
 import { memoryEnv, memoryWorld } from '../../../src/service/memoryEnv';
-import { latestRun, processMining, startMining } from '../../../src/service/miningService';
+import { fetchMining, latestRun, processMining, startMining } from '../../../src/service/miningService';
 import { createPilotBrief, decideSvc, portfolio, publishPortfolio, renameSvc, scoreCardSvc, spaces } from '../../../src/service/portfolioService';
 import { runSampleStep, samplePlan, sampleTargets } from '../../../src/service/sampleService';
 import { buildBrightwaterSet } from '../../../src/packs/sample/brightwater';
@@ -27,7 +27,10 @@ if (new URLSearchParams(location.search).has('demo')) {
   const plan = await samplePlan(env, set, targets);
   if (plan.ok) for (const s of plan.value.steps) await runSampleStep(env, set, targets, s.id, me);
   const run = await startMining(env, me, targets.map((t) => t.key));
-  if (run.ok) await processMining(env, run.value.id);
+  if (run.ok) {
+    while ((await fetchMining(env, run.value.id, 0)).ok && (await latestRun(env))?.status === 'fetching');
+    await processMining(env, run.value.id);
+  }
 }
 
 export async function invoke(name: string, p: Record<string, any> = {}): Promise<unknown> {
@@ -41,6 +44,10 @@ export async function invoke(name: string, p: Record<string, any> = {}): Promise
       return world.projects;
     case 'startMining': {
       const r = await startMining(env, me, p.projects);
+      return r.ok ? { ok: true, run: strip(r.value) } : r;
+    }
+    case 'mineStep': {
+      const r = await fetchMining(env, p.runId, 0);
       return r.ok ? { ok: true, run: strip(r.value) } : r;
     }
     case 'score':

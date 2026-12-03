@@ -24,6 +24,9 @@ export interface MiningRun {
   ungrouped: number;
   error: string | null;
   ticketKeys: string[];
+  /** Pages of tickets staged so far, and the Jira paging token for the next page. */
+  pages: number;
+  cursor: string | null;
 }
 
 export interface CardIndex {
@@ -40,6 +43,7 @@ export const K = {
   latestRun: 'run:latest',
   card: (id: string) => `card:${id}`,
   index: 'cards:index',
+  page: (id: string, n: number) => `run:${id}:p${n}`,
 };
 
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]{1,9}$/;
@@ -61,7 +65,11 @@ export async function latestRun(env: Env): Promise<MiningRun | null> {
   return id ? ((await env.store.get<MiningRun>(K.run(id))) ?? null) : null;
 }
 
-/** Queues a run. Refuses while another run is still active (unless it looks stuck). */
+/**
+ * Starts a run. Tickets are then read as the user in short steps (`fetchMining`, driven by the UI or the Rovo action),
+ * because async-event consumers have no user context (`asUser` fails there with AUTH_TYPE_UNAVAILABLE, seen live
+ * 3 Dec 2026). Only the grouping, which needs no product calls, runs in the background consumer.
+ */
 export async function startMining(env: Env, who: string | null, projects: unknown): Promise<Outcome<MiningRun>> {
   return guarded(async () => {
     const keys = checkProjects(projects);
@@ -71,13 +79,53 @@ export async function startMining(env: Env, who: string | null, projects: unknow
       throw new ServiceError('A mining run is already in progress. Wait for it to finish.');
     const run: MiningRun = {
       id: `run-${now.toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}-${Math.random().toString(36).slice(2, 6)}`,
-      status: 'queued', projects: keys, startedBy: who, startedAt: now.toISOString(), updatedAt: now.toISOString(),
-      fetched: 0, partial: false, cardCount: 0, ungrouped: 0, error: null, ticketKeys: [],
+      status: 'fetching', projects: keys, startedBy: who, startedAt: now.toISOString(), updatedAt: now.toISOString(),
+      fetched: 0, partial: false, cardCount: 0, ungrouped: 0, error: null, ticketKeys: [], pages: 0, cursor: null,
     };
     await env.store.set(K.run(run.id), run);
     await env.store.set(K.latestRun, run.id);
-    await env.queue.push({ runId: run.id });
     return run;
+  });
+}
+
+/**
+ * Reads the next pages of tickets as the user until `budgetMs` is used, staging them in Storage (one key per page,
+ * deleted after grouping). When the last page is read, queues the grouping. Safe to call again after a failure.
+ */
+export async function fetchMining(env: Env, runId: unknown, budgetMs = 15_000): Promise<Outcome<MiningRun>> {
+  return guarded(async () => {
+    const run = await env.store.get<MiningRun>(K.run(String(runId ?? '')));
+    if (!run) throw new ServiceError('No such mining run.');
+    if (run.status !== 'fetching') return run;
+    const started = env.now().getTime();
+    const save = async (patch: Partial<MiningRun>) => {
+      Object.assign(run, patch, { updatedAt: env.now().toISOString() });
+      await env.store.set(K.run(run.id), run);
+    };
+    try {
+      const site = await env.siteUrl();
+      // Status categories let the miner spot reopened tickets (rework) without matching localised status names.
+      const cats = (await env.jira.statusCategories()).body ?? {};
+      const jql = `project in (${run.projects.map((k) => `"${k}"`).join(', ')}) ORDER BY created DESC`;
+      for (;;) {
+        const page = must(await env.jira.search(jql, MINING_FIELDS, PAGE, run.cursor ?? undefined, MINING_EXPAND), 'Reading Jira tickets');
+        const tickets = page.issues.map((i) => toMinedTicket(i, site, cats));
+        await env.store.set(K.page(run.id, run.pages), tickets);
+        const done = page.isLast || !page.nextPageToken || !page.issues.length;
+        const full = run.fetched + tickets.length >= MAX_TICKETS;
+        await save({ fetched: run.fetched + tickets.length, pages: run.pages + 1, cursor: page.nextPageToken ?? null, partial: !done && full });
+        if (done || full) {
+          await save({ status: 'queued' });
+          await env.queue.push({ runId: run.id });
+          return run;
+        }
+        if (env.now().getTime() - started > budgetMs) return run;
+      }
+    } catch (e) {
+      await save({ status: 'failed', error: e instanceof ServiceError ? e.message : 'Reading tickets failed. Try again.' });
+      if (!(e instanceof ServiceError)) console.error(JSON.stringify({ action: 'mine-fetch', runId: run.id, error: String(e).slice(0, 300) }));
+      return run;
+    }
   });
 }
 
@@ -88,36 +136,19 @@ export async function loadCards(env: Env): Promise<{ index: CardIndex | null; ca
   return { index, cards };
 }
 
-/** Background part, called by the async events consumer. Never throws: failures end in status 'failed'. */
+/** Background part, called by the async events consumer: groups the staged tickets. Never throws. */
 export async function processMining(env: Env, runId: string): Promise<MiningRun | null> {
   const run = await env.store.get<MiningRun>(K.run(String(runId)));
-  if (!run || run.status === 'done' || run.status === 'failed') return run ?? null;
-  const started = env.now().getTime();
+  if (!run || run.status !== 'queued') return run ?? null;
   const save = async (patch: Partial<MiningRun>) => {
     Object.assign(run, patch, { updatedAt: env.now().toISOString() });
     await env.store.set(K.run(run.id), run);
   };
   try {
-    await save({ status: 'fetching', fetched: 0 });
-    const site = await env.siteUrl();
-    // Status categories let the miner spot reopened tickets (rework) without matching localised status names.
-    const cats = (await env.jira.statusCategories()).body ?? {};
-    const jql = `project in (${run.projects.map((k) => `"${k}"`).join(', ')}) ORDER BY created DESC`;
+    const partial = run.partial;
     const tickets: MinedTicket[] = [];
-    let token: string | undefined;
-    let partial = false;
-    for (;;) {
-      const page = must(await env.jira.search(jql, MINING_FIELDS, PAGE, token, MINING_EXPAND), 'Reading Jira tickets');
-      tickets.push(...page.issues.map((i) => toMinedTicket(i, site, cats)));
-      await save({ fetched: tickets.length });
-      token = page.nextPageToken;
-      if (page.isLast || !token || !page.issues.length) break;
-      if (tickets.length >= MAX_TICKETS || env.now().getTime() - started > env.budgetMs) {
-        partial = true;
-        break;
-      }
-    }
-    await save({ status: 'grouping', partial });
+    for (let i = 0; i < run.pages; i++) tickets.push(...((await env.store.get<MinedTicket[]>(K.page(run.id, i))) ?? []));
+    await save({ status: 'grouping' });
     const result = mine(run.id, tickets.slice(0, MAX_TICKETS), env.pack);
     const previous = await loadCards(env);
     const cards = carryOver(previous.cards, result.cards);
@@ -130,6 +161,8 @@ export async function processMining(env: Env, runId: string): Promise<MiningRun 
     };
     await env.store.set(K.index, index);
     await save({ status: 'done', cardCount: cards.length, ungrouped: result.ungrouped, ticketKeys: tickets.map((t) => t.key) });
+    // Staged ticket texts are only needed for grouping (rule 4: keep no ticket bodies).
+    for (let i = 0; i < run.pages; i++) await env.store.delete(K.page(run.id, i));
     await env.audit({
       action: 'mine', at: env.now().toISOString(), who: run.startedBy, runId: run.id, ids: cards.map((c) => c.id),
       detail: { projects: run.projects.join(','), ticketsRead: result.ticketsRead, cards: cards.length, partial },
