@@ -8,7 +8,8 @@ async function open(url = APP) {
   const ctx = browser.contexts()[0];
   let page = ctx.pages().find((p) => p.url().startsWith('https://one-atlas-qtdv.atlassian.net/jira/apps/3752bdf8'));
   if (!page) page = await ctx.newPage();
-  if (url && page.url() !== url) await page.goto(url, { waitUntil: 'domcontentloaded' });
+  // Always (re)load so a new deploy is picked up.
+  if (url) await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.setViewportSize({ width: 1400, height: 900 });
   return { browser, page };
 }

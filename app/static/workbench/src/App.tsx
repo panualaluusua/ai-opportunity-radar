@@ -10,8 +10,22 @@ type Portfolio = { index: CardIndex | null; cards: IdeaCard[]; run: MiningRun | 
 type View = 'opportunity' | 'cards' | 'publish';
 
 // invoke() may wrap the body as { body, metadata }; unwrap either form.
+// Resolvers that return data (not an { ok, error } outcome) keep throwing; their callers handle it.
+const DATA_RESOLVERS = new Set(['portfolio', 'projects', 'siteUrl', 'runStatus']);
+
 async function call<T>(fn: string, payload?: Record<string, unknown>): Promise<T> {
-  const r = (await invoke<T>(fn, payload)) as unknown;
+  let r: unknown;
+  try {
+    r = (await invoke<T>(fn, payload)) as unknown;
+  } catch (e) {
+    if (DATA_RESOLVERS.has(fn)) throw e;
+    // A failed call (for example before the person allowed access) must show an error, never leave a spinner.
+    const msg = String((e as Error)?.message ?? e);
+    const error = /auth|consent|401/i.test(msg)
+      ? 'The app needs your permission to act as you. Use "Allow access" at the top of the page, then try again.'
+      : `The request failed: ${msg.slice(0, 200)}. Try again.`;
+    return { ok: false, error } as T;
+  }
   if (r && typeof r === 'object' && !Array.isArray(r) && 'body' in r && Object.keys(r).every((k) => k === 'body' || k === 'metadata')) {
     return (r as { body: T }).body;
   }
