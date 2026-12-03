@@ -1,7 +1,7 @@
 # Devpost submission – copy-paste texts (draft)
 
 Drafted 3 Dec 2026. Paste field by field into the Codegeist 2026 form. Placeholders: `<YOUTUBE URL>`,
-`<INSTALL LINK>`, `<REPO URL>`. Every number below comes from the sample set and the live run on the demo site
+`<INSTALL LINK>`, https://github.com/panualaluusua/ai-opportunity-radar. Every number below comes from the sample set and the live run on the demo site
 (3 Dec 2026); re-check after any data change.
 
 ---
@@ -101,8 +101,8 @@ forge, rovo, jira, confluence, custom-ui, react, typescript, vite, forge-storage
 
 ## Try it out / links
 
-- Installation link: `<INSTALL LINK>` (also in `INSTALL.md`)
-- Source code: `<REPO URL>`
+- Installation link: https://github.com/panualaluusua/ai-opportunity-radar/blob/master/INSTALL.md (the link is ~1,500 characters, too long for Devpost fields)
+- Source code: https://github.com/panualaluusua/ai-opportunity-radar
 - Demo video: `<YOUTUBE URL>`
 
 ## Testing instructions for judges
