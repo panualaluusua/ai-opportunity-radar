@@ -2,13 +2,14 @@
 
 Updated 3 Dec 2026 (night session). Read this first in a new session. Deadline: **Tue 22 Dec 2026 22:00 Helsinki**.
 
-## Aamulla Panulle (lyhyesti)
-1. **Rekisteröi appi** (vaatii Atlassianin kehittäjäehtojen hyväksynnän, jota en saanut tehdä):
-   `cd app; . ..\load-env.ps1; npx forge register "AI Opportunity Radar" -s 3aaff94f-a65e-43e0-ac8a-494e140402d8`
-2. Sitten minä (tai sinä) jatkan: `npx forge lint` → `npx forge deploy -e development` →
-   `npx forge install -e development --site one-atlas-qtdv.atlassian.net --product jira` (ja `--product confluence`).
-3. Katso UI jo nyt ilman deployta: `cd app\static\workbench; npm run preview:mock` → http://localhost:5199/?demo=1
-   (tai ilman `?demo=1` tyhjän sivuston polku). Päänäkymä on nyt Opportunity Matrix. Kuvakaappaukset: `docs/screenshots/`.
+## Tila 3.12. aamulla (suomeksi)
+- Panu rekisteröi apin (app id `3752bdf8-7c5e-48e2-a8c8-d1bbcae391da`). `forge lint` puhdas, deploy development 2.2.0
+  (kelpaa Runs on Atlassian -ohjelmaan), asennettu one-atlas-qtdv:lle Jiraan ja Confluenceen.
+  Appin sivu: https://one-atlas-qtdv.atlassian.net/jira/apps/3752bdf8-7c5e-48e2-a8c8-d1bbcae391da/e277841e-6e6f-49af-bb44-0ee046bd6569
+- **Odottaa Panua:** "Allow access" -suostumus appin sivulla (asUser-OAuth). Ilman sitä mikään Jira-kutsu ei toimi.
+- Sivustolla on jo projektit ITS ja PROC (eivät radarin) → esimerkkidatan oletusavaimet BWIT/BWHR/BWFIN/BWPRC/BWSAL.
+- Seuraavaksi: aja `node scripts/live/sample-load.cjs docs/screenshots/live` (Chrome-profiili `codegeist-2026/video/.profile`
+  portissa 9333), tarkista kortit, sitten Rovo-eval (`evals/rovo-chat.md`).
 
 ## Added 2 Dec evening (Panu's request)
 - **Opportunity Matrix as the main view:** bubble chart volume × automation potential, bubble = logged hours, purple =
