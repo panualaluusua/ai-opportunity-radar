@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Hook</title><link rel="stylesheet" href="base.css">
+<style>
+#board{position:absolute;left:50%;top:120px;width:1240px;height:660px;margin-left:-620px;background:#fff;border-radius:14px;
+  box-shadow:0 20px 60px rgba(9,30,66,.14);opacity:0;transition:opacity .8s var(--ease),filter 1s}
+#board.on{opacity:1}#board.grey{filter:grayscale(1) opacity(.45)}
+#board h1{font-size:54px;margin:48px 60px 0;color:var(--ink)}
+.note{position:absolute;width:250px;height:190px;padding:22px;font-size:30px;font-weight:600;line-height:1.25;color:#3b3300;
+  box-shadow:0 8px 18px rgba(0,0,0,.12);transform:scale(.2) rotate(0);opacity:0;transition:transform .5s cubic-bezier(.2,1.4,.4,1),opacity .3s}
+.note.on{opacity:1}
+#grid{position:absolute;left:50%;top:130px;width:1520px;margin-left:-760px;display:grid;grid-template-columns:repeat(32,1fr);gap:9px;opacity:0;transition:opacity .8s}
+#grid.on{opacity:1}
+.t{height:32px;border-radius:5px;background:var(--grey);transition:background .6s var(--ease),transform .6s}
+#title{position:absolute;left:0;right:0;top:330px;text-align:center;opacity:0;transition:opacity .9s var(--ease)}
+#title.on{opacity:1}#title h1{font-size:110px;letter-spacing:-1px}#title p{font-size:42px;color:var(--grey2);margin-top:18px}
+#split{position:absolute;left:160px;right:160px;top:150px;display:flex;gap:80px;opacity:0;transition:opacity .8s}
+#split.on{opacity:1}
+.side{flex:1;background:#fff;border-radius:14px;padding:40px;box-shadow:0 14px 40px rgba(9,30,66,.1);height:620px;position:relative}
+.side h2{font-size:38px;margin-bottom:10px}.side p{font-size:28px;color:var(--grey2)}
+.one{position:absolute;left:50%;top:300px;width:260px;height:120px;margin-left:-130px;border-radius:10px;background:var(--grey);
+  display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:600;color:var(--ink)}
+.mini{position:absolute;left:40px;right:40px;top:200px;display:grid;grid-template-columns:repeat(20,1fr);gap:6px}
+.mini div{height:20px;border-radius:3px;background:var(--grey)}
+</style></head><body>
+<div id="board" class="layer"><h1>Where should we use AI?</h1></div>
+<div id="grid" class="layer"></div>
+<div id="title"><h1>AI Opportunity Radar</h1><p>Find, prove and score the work worth automating.</p></div>
+<div id="split">
+  <div class="side"><h2>Triage agent</h2><p>Handles one ticket faster.</p><div class="one">1 ticket</div></div>
+  <div class="side" style="border:3px solid var(--purple)"><h2>AI Opportunity Radar</h2><p>Looks across all of them: which work to automate first.</p><div class="mini" id="mini"></div></div>
+</div>
+<div id="cap"></div>
+<script src="common.js"></script>
+<script>
+const notes = [["Chatbot for HR?", "#FFF0B3", 140, 200, -4], ["AI for invoices?", "#FFE2BD", 470, 260, 3], ["Summarise meetings?", "#E3FCEF", 800, 190, -2],
+  ["Sales agent?", "#DEEBFF", 200, 430, 2], ["Copilot for everyone?", "#FFF0B3", 540, 470, -3], ["Automate onboarding?", "#F3F0FF", 880, 420, 4]];
+for (const [t, c, x, y, r] of notes) { const n = document.createElement("div"); n.className = "note"; n.textContent = t;
+  Object.assign(n.style, { left: x + "px", top: y + "px", background: c }); n.dataset.r = r; $("#board").appendChild(n); }
+const g = $("#grid"); for (let i = 0; i < 381; i++) { const d = document.createElement("div"); d.className = "t"; g.appendChild(d); }
+const mini = $("#mini"); for (let i = 0; i < 200; i++) mini.appendChild(document.createElement("div"));
+// Same requests again and again: pick cluster members spread over the queue.
+const groups = [["#6E5DC6", 39], ["#6E5DC6", 31], ["#0C66E4", 38], ["#0C66E4", 33], ["#0C66E4", 30], ["#0C66E4", 22], ["#0C66E4", 20], ["#0C66E4", 20]];
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const cells = [...g.children]; const free = cells.map((_, i) => i).sort(() => rnd() - .5);
+const T = [
+  [300, () => cap("Building AI is easy now.")],
+  [2800, () => cap("Knowing <b>what</b> to build is the hard part.")],
+  [5600, () => { $("#board").classList.add("on"); cap("Most teams pick AI projects in a workshop, with sticky notes and guesses.");
+    [...document.querySelectorAll(".note")].forEach((n, i) => setTimeout(() => { n.classList.add("on"); n.style.transform = `scale(1) rotate(${n.dataset.r}deg)`; }, 600 + i * 450)); }],
+  [11200, () => { $("#board").classList.add("grey"); cap("…and wonder why the impact never shows up."); }],
+  [14600, () => { $("#board").classList.add("hide"); $("#grid").classList.add("on"); cap("The real bottlenecks are already recorded in your Jira tickets."); }],
+  [18600, () => { let k = 0; groups.forEach(([col, n], gi) => { for (let j = 0; j < n; j++) { const c = cells[free[k++]]; setTimeout(() => (c.style.background = col), gi * 260 + j * 12); } });
+    cap("The same requests, again and again."); }],
+  [22800, () => { $("#grid").classList.add("hide"); cap(""); $("#title").classList.add("on"); }],
+  [27200, () => { $("#title").classList.remove("on"); $("#split").classList.add("on"); cap("Triage agents help with one ticket at a time.");
+    [...mini.children].forEach((d, i) => setTimeout(() => (d.style.background = i % 5 === 0 ? "#6E5DC6" : i % 3 === 0 ? "#0C66E4" : "#DFE1E6"), 1500 + i * 8)); }],
+  [31400, () => cap("The radar looks across all of them, and shows which work to automate first.")],
+  [36000, () => cap("")],
+];
+run(T, 37000);
+</script></body></html>

@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Architecture</title><link rel="stylesheet" href="base.css">
+<style>
+#row{position:absolute;left:110px;right:110px;top:250px;display:flex;align-items:center;gap:26px}
+.box{flex:1;height:250px;background:#fff;border-radius:14px;border:3px solid var(--blue);padding:28px;opacity:0;transform:translateY(20px);
+  transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.box.on{opacity:1;transform:none}.box b{display:block;font-size:20px;letter-spacing:1px;color:var(--blue);margin-bottom:12px}
+.box h3{font-size:36px;line-height:1.2}.box p{font-size:25px;color:var(--grey2);margin-top:12px}
+.box.code{border-color:#C25E1F}.box.code b{color:#C25E1F}
+.arr{font-size:46px;color:var(--grey3);opacity:0;transition:opacity .5s}.arr.on{opacity:1}
+#stat{position:absolute;left:0;right:0;top:600px;text-align:center;opacity:0;transition:opacity .8s}
+#stat.on{opacity:1}#stat .n{font-size:96px;font-weight:800;color:var(--purple)}#stat .s{font-size:36px;color:var(--ink);margin-top:6px}
+#stat small{display:block;font-size:24px;color:var(--grey2);margin-top:14px}
+</style></head><body>
+<div id="row">
+  <div class="box" id="b1"><b>JIRA</b><h3>Tickets read as you</h3><p>Your permissions only (asUser)</p></div><div class="arr" id="a1">→</div>
+  <div class="box code" id="b2"><b>FORGE QUEUE · OUR CODE</b><h3>Deterministic grouping</h3><p>No external AI servers</p></div><div class="arr" id="a2">→</div>
+  <div class="box" id="b3"><b>JIRA APP + ROVO</b><h3>Opportunity Matrix and agent</h3><p>Every number links to tickets</p></div><div class="arr" id="a3">→</div>
+  <div class="box" id="b4"><b>CONFLUENCE</b><h3>Pilot brief, executive summary</h3><p>Only after a person approves</p></div>
+</div>
+<div id="stat"><div class="n">5 cards = 48 %</div><div class="s">of 2,229 real public support tickets</div><small>Zenodo IT support dataset, CC BY 4.0 · full report in the repo</small></div>
+<div id="cap"></div>
+<script src="common.js"></script>
+<script>
+const T = [[200, () => cap("Built on Atlassian. It runs entirely on Forge.")],
+  [700, () => $("#b1").classList.add("on")], [1500, () => { $("#a1").classList.add("on"); $("#b2").classList.add("on"); }],
+  [2300, () => { $("#a2").classList.add("on"); $("#b3").classList.add("on"); }], [3100, () => { $("#a3").classList.add("on"); $("#b4").classList.add("on"); }],
+  [4800, () => cap("No external AI servers. Your permissions only.")],
+  [8600, () => { $("#stat").classList.add("on"); cap("Tested on real support tickets: five cards held half of the queue."); }],
+  [14400, () => cap("")]];
+run(T, 15000);
+</script></body></html>

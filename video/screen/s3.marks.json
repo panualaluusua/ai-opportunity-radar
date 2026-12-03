@@ -1,0 +1,26 @@
+[
+ {
+  "label": "assessment",
+  "t": 0.023
+ },
+ {
+  "label": "scored",
+  "t": 8.104
+ },
+ {
+  "label": "approved",
+  "t": 13.158
+ },
+ {
+  "label": "brief",
+  "t": 21.307
+ },
+ {
+  "label": "confirm",
+  "t": 34.038
+ },
+ {
+  "label": "published",
+  "t": 39.587
+ }
+]

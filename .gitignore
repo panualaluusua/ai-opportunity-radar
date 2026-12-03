@@ -11,3 +11,6 @@ app/static/workbench/build/
 app/static/workbench/dev/case.json
 __pycache__/
 validation/data/
+video/out/
+video/**/frames/
+video/**/*.mp4

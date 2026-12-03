@@ -1,6 +1,16 @@
 # Where we are and what is next
 
-Updated 3 Dec 2026 (night session). Read this first in a new session. Deadline: **Tue 22 Dec 2026 22:00 Helsinki**.
+Updated 3 Dec 2026 (evening). Read this first in a new session. Deadline: **Tue 22 Dec 2026 22:00 Helsinki**.
+
+## Demo video done (3 Dec 2026, evening)
+- `video/out/ai-opportunity-radar-demo.mp4` (3:31, 1920x1080, captions only) + `.en.srt`. Rebuild from `video/`:
+  `node edit/build.mjs` (needs the takes below; mp4s and frames are gitignored).
+- Takes: `video/screen/s1–s4.mjs` (Playwright over CDP Chrome, profile `codegeist-2026\video\.profile`, port 9333,
+  account language English via `setlang.mjs`, set back to Suomi after), `video/anim/{hook,arch,close}.html` →
+  `node record.mjs <name>`. Script: `docs/demo-script.md` (draft 2).
+- Demo site state after the takes: commission card approved, pilot brief + executive summary in AIRADAR. A retake of
+  the approve step needs fresh state (Start over + remine, or new project keys).
+- Left for Panu: upload to YouTube (public or unlisted), add the link and the .srt, then the Devpost submission.
 
 ## Tila 3.12. klo 7.20 (suomeksi)
 **Toimii livenä one-atlas-qtdv:llä (development 2.10.0):** esimerkkidata apin kautta (5 BW-projektia, 381 tikettiä,
