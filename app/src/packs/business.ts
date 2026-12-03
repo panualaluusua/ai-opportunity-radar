@@ -30,7 +30,7 @@ export const businessPack: TaxonomyPack = {
   },
   threshold: 0.15,
   minCardSize: 6,
-  core: { minTerms: 2, share: 0.55 },
+  core: { minTerms: 2, share: 0.55, minConcentration: 0.5 },
   kinds: [
     { id: 'access', label: 'Access and sign-in problems', keywords: ['password', 'reset', 'lock', 'locked', 'log', 'sign', 'multi', 'factor', 'authentication', 'account'], solution: 'self-service', reason: 'Identity checks and resets follow a fixed script that a user can complete safely without an agent.' },
     { id: 'licence', label: 'Software and licence requests', keywords: ['licence', 'license', 'install', 'software', 'approv'], solution: 'self-service', reason: 'Approved catalogue items can be requested and assigned automatically.' },

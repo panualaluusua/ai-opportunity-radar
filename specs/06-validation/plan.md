@@ -53,3 +53,6 @@ Verdict: **works** if M1, M1b, M3, M4 and M5 pass; **works with limits** if M1/M
 `scripts/validate/zenodo.ts` (loader + run + metrics), `validation/report-zenodo.md` (results, verdict, examples),
 `validation/blind-review.md` (review sheet). Optional second dataset (Hugging Face customer-support-tickets, 61.8k,
 CC BY-NC 4.0, queue + tags) only with Panu's OK.
+
+## Outcome (3 Dec 2026)
+Run 1 (as shipped): does not work by the rule (M1, M3, M5 fail). Run 2 (concentration rule, chosen after run 1): passes M1 purity, M1b, M3, M4, M5, M6; fails M1 share of cards >= 0.70 by one card (68 %). Held-out dataset still needed. Summary: `validation/README.md`.

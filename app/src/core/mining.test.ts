@@ -111,3 +111,25 @@ describe('score and helpers', () => {
     expect(levelFor(businessPack, 1, 9, 'assistant').id).toBe('org');
   });
 });
+
+describe('concentration rule (found in the real-data validation)', () => {
+  const t = (key: string, summary: string) => ({
+    key, projectKey: 'Z', projectName: 'Z', summary, text: summary, reported: '2026-06-01', requestingTeam: null,
+    statusCategory: 'done', effortMinutes: null, linkedKeys: [], reopened: false, url: key,
+  });
+  it('does not build a card held together only by boilerplate spread over the whole queue', () => {
+    const words = ['printer', 'password', 'laptop', 'mailbox', 'vpn', 'monitor', 'scanner', 'phone', 'badge', 'invoice'];
+    // 60 topic tickets (6 per topic); half start with the same email boilerplate, some use the generic word "problem".
+    const tickets = words.flatMap((w, i) =>
+      Array.from({ length: 6 }, (_, j) => t(`Z-${i * 6 + j}`, `${j < 3 ? 'New support ticket received - ' : ''}${w} ${w} ${j < 2 ? 'problem ' : ''}fix needed`)),
+    );
+    // Plus 8 tickets that share only the boilerplate and a generic word that the topic tickets use too.
+    const mixed = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot', 'golf', 'hotel'].map((w, i) => t(`M-${i}`, `New support ticket received - problem ${w}`));
+    const r = mine('r', [...tickets, ...mixed], { ...businessPack, threshold: 0.15 });
+    const mixedCard = (cards: typeof r.cards) => cards.some((c) => c.ticketKeys.filter((k) => k.startsWith('M-')).length >= 6);
+    expect(mixedCard(r.cards)).toBe(false);
+    // Without the rule the boilerplate group does become a card (the failure seen on real tickets).
+    const before = mine('r', [...tickets, ...mixed], { ...businessPack, core: { ...businessPack.core, minConcentration: 0 } });
+    expect(mixedCard(before.cards)).toBe(true);
+  });
+});

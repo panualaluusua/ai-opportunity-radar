@@ -38,7 +38,16 @@ export interface TaxonomyPack {
   threshold: number;
   minCardSize: number;
   /** Rule 1: a card needs a shared core of at least `minTerms` terms, each used by at least `share` of its tickets. */
-  core: { minTerms: number; share: number };
+  core: {
+    minTerms: number;
+    share: number;
+    /**
+     * Core terms must be concentrated in the card: at least this share of all tickets using the term belong to it.
+     * Words spread over the whole queue (email boilerplate such as "support ticket received") cannot hold a card
+     * together. Found in the real-data validation (specs/06-validation).
+     */
+    minConcentration?: number;
+  };
   kinds: KindOfWork[];
   /** Used when no kind matches well enough: the card says a person must classify it. */
   fallback: { id: string; label: string; solution: string; reason: string };

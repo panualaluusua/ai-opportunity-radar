@@ -121,9 +121,20 @@ export function mine(runId: string, tickets: MinedTicket[], pack: TaxonomyPack):
     docs.map((d) => d.id),
     vecs,
     { threshold: pack.threshold },
-  ).filter((g) => g.length >= pack.minCardSize && coreTerms(g, vecs, pack.core.share).length >= pack.core.minTerms);
+  );
+  const df = new Map<string, number>();
+  for (const v of vecs.values()) for (const t of v.keys()) df.set(t, (df.get(t) ?? 0) + 1);
+  // A core term is distinctive when it is concentrated in this group: at least `minConcentration` of all tickets that
+  // use it are in the group. Words spread over the whole queue (email boilerplate) are not.
+  const minConc = pack.core.minConcentration ?? 0;
+  const distinctiveCore = (g: string[]) => {
+    const inG = new Map<string, number>();
+    for (const id of g) for (const t of vecs.get(id)!.keys()) inG.set(t, (inG.get(t) ?? 0) + 1);
+    return coreTerms(g, vecs, pack.core.share).filter((x) => (inG.get(x.term) ?? 0) / (df.get(x.term) ?? 1) >= minConc);
+  };
+  const kept = groups.filter((g) => g.length >= pack.minCardSize && distinctiveCore(g).length >= pack.core.minTerms);
   const display = surfaceForms(tickets.map((t) => `${t.summary} ${t.text}`), pack.synonyms);
-  const cards = groups
+  const cards = kept
     .map((g) => buildCard(runId, g, byKey, vecs, tickets.length, pack, display))
     .sort((a, b) => b.evidence.score - a.evidence.score || b.volume.tickets - a.volume.tickets);
   const grouped = cards.reduce((n, c) => n + c.volume.tickets, 0);
