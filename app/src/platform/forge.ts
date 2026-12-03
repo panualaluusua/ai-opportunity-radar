@@ -10,9 +10,11 @@ import type { ConfluencePort, Env, HttpResult, JiraPort, JiraProject, SearchPage
 export const MINING_QUEUE = 'radar-mining';
 const JSON_HEADERS = { Accept: 'application/json', 'Content-Type': 'application/json' };
 
-async function result<T>(res: { status: number; json: () => Promise<unknown> }): Promise<HttpResult<T>> {
+async function result<T>(res: { status: number; text: () => Promise<string> }): Promise<HttpResult<T>> {
   if (res.status >= 400 || res.status === 204) return { status: res.status, body: null };
-  return { status: res.status, body: (await res.json()) as T };
+  // Some writes (e.g. POST /issueLink) answer 201 with an empty body: treat that as success with an empty object.
+  const text = await res.text();
+  return { status: res.status, body: (text ? JSON.parse(text) : {}) as T };
 }
 
 const jira = (path: ReturnType<typeof route>, init: RequestInit = {}) => api.asUser().requestJira(path, { headers: JSON_HEADERS, ...init } as never);

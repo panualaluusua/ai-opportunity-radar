@@ -32,7 +32,7 @@ describe('sample data service', () => {
     expect(plan.ok).toBe(true);
     if (!plan.ok) return;
     expect(plan.value.steps.filter((s) => 'createProject' in s)).toHaveLength(5);
-    expect(plan.value.steps.at(-1)?.id).toBe('links');
+    expect(plan.value.steps.filter((s) => s.id.startsWith('links:')).map((s) => s.id)).toEqual(['links:0', 'links:1', 'links:2', 'links:3']);
     expect(plan.value.ticketsToCreate).toBe(set.tickets.length);
     expect(w.issues).toHaveLength(0); // planning writes nothing
     for (const s of plan.value.steps) expect((await runSampleStep(env, set, targets, s.id, 'acc-1')).ok).toBe(true);

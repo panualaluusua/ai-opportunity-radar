@@ -16,7 +16,7 @@ export interface SampleTargetRole {
 export interface SamplePlan {
   setName: string;
   roles: Array<SampleTargetRole & { exists: boolean }>;
-  steps: Array<SampleStep | { id: string; role: string; label: string; createProject: true } | { id: 'links'; label: string; links: number }>;
+  steps: Array<SampleStep | { id: string; role: string; label: string; createProject: true } | { id: string; label: string; links: number }>;
   ticketsToCreate: number;
 }
 
@@ -78,11 +78,23 @@ export async function samplePlan(env: Env, set: SampleSet, targets: unknown): Pr
     const steps = [
       ...t.filter((x) => !existing.has(x.key)).map((x) => ({ id: `project:${x.role}`, role: x.role, label: `Create Jira project ${x.key} "${x.name}"`, createProject: true as const })),
       ...planSampleSteps(set, have),
-      ...(chainLinks(set).length ? [{ id: 'links' as const, label: `Link the ${chainLinks(set).length} hand-offs between teams`, links: chainLinks(set).length }] : []),
+      ...linkSteps(set),
     ];
     const ticketsToCreate = planSampleSteps(set, have).reduce((n, s) => n + s.tickets.length - s.existing, 0);
     return { setName: set.company, roles: t.map((x) => ({ ...x, exists: existing.has(x.key) })), steps, ticketsToCreate };
   });
+}
+
+const LINK_STEP = 12;
+
+/** Link steps of at most LINK_STEP hand-offs each, so one call stays under the 25 s resolver limit. */
+function linkSteps(set: SampleSet) {
+  const n = chainLinks(set).length;
+  return Array.from({ length: Math.ceil(n / LINK_STEP) }, (_, i) => ({
+    id: `links:${i}`,
+    label: `Link hand-offs between teams ${i * LINK_STEP + 1}–${Math.min(n, (i + 1) * LINK_STEP)} of ${n}`,
+    links: Math.min(n, (i + 1) * LINK_STEP) - i * LINK_STEP,
+  }));
 }
 
 async function moveToCategory(env: Env, key: string, want: string): Promise<boolean> {
@@ -121,7 +133,10 @@ export async function runSampleStep(env: Env, set: SampleSet, targets: unknown, 
     const id = String(stepId ?? '');
     const res: SampleStepResult = { step: id, created: [], completed: [], skipped: 0 };
     const pm = id.match(/^project:([a-z]+)$/);
-    if (id === 'links') {
+    const lm = id.match(/^links:(\d+)$/);
+    if (lm) {
+      const part = chainLinks(set).slice(Number(lm[1]) * LINK_STEP, (Number(lm[1]) + 1) * LINK_STEP);
+      if (!part.length) throw new ServiceError(`Unknown sample step: ${id}`);
       const keyOf = new Map<number, string>();
       const linksOf = new Map<string, string[]>();
       for (const x of t) {
@@ -134,7 +149,7 @@ export async function runSampleStep(env: Env, set: SampleSet, targets: unknown, 
           }
         });
       }
-      for (const [a, b] of chainLinks(set)) {
+      for (const [a, b] of part) {
         const ka = keyOf.get(a);
         const kb = keyOf.get(b);
         if (!ka || !kb) continue; // a ticket step has not run yet; the plan runs links last

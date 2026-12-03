@@ -8,10 +8,17 @@ const { open, app } = require('./cdp.cjs');
   await f.waitForSelector('.sample table', { timeout: 90000 });
   const tags = await f.locator('.sample td .tag').allInnerTexts();
   console.log('targets', tags.join(', '));
-  if (tags.some((t) => t !== 'will be created')) throw new Error('A target project already exists; refusing to write into it.');
+  const keys = await f.locator('.sample td input').evaluateAll((xs) => xs.map((x) => x.value));
+  console.log('keys', keys.join(', '));
+  // Existing projects are allowed only when they are the radar's own BW* sample projects.
+  if (tags.some((t, i) => t !== 'will be created' && !/^BW/.test(keys[i] ?? ''))) throw new Error('A non-sample project would be written to; refusing.');
   await f.getByRole('button', { name: 'Review what will be created' }).click();
   await f.waitForSelector('.confirm', { timeout: 90000 });
-  console.log((await f.locator('.confirm').innerText()).slice(0, 600));
+  const confirm = await f.locator('.confirm').innerText();
+  console.log(confirm.slice(0, 600));
+  // Only write into empty projects (a full plan): anything else means someone else's tickets are there.
+  // Resuming a partial load into our own BW* projects is fine (steps skip what exists); other projects are not.
+  if (!/ 381 tickets/.test(confirm) && !keys.every((k) => /^BW/.test(k))) throw new Error('The projects are not empty; stopping before writing.');
   await page.screenshot({ path: out + '/live-01-review.png' });
   await f.getByRole('button', { name: /Create sample data|Continue/ }).click();
   const t0 = Date.now();
