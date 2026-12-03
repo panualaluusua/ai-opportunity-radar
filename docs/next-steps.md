@@ -22,6 +22,11 @@ Livenä opittua (korjattu ja dokumentoitu koodiin):
 "Check again"), turhat scopet pois (development 3.0.0, asennus päivitetty, ei uutta suostumusta), Rovo-eval 4–6 läpi
 (rivi 8 vaatii toisen käyttäjän), `INSTALL.md`-luonnos (asennuslinkki tulee production-deployn jälkeen).
 
+**3.12. klo 7.50:** production-deploy tehty (luvalla). Jakolinkki kesken: developer consolen Distribution-sivu ei
+latautunut automaatiolle. Tee: https://developer.atlassian.com/console/myapps/3752bdf8-7c5e-48e2-a8c8-d1bbcae391da/manage/distribution
+→ Sharing → Jira + Confluence → kopioi linkki INSTALL.md:n ensimmäiselle riville. Sitten puhdas asennus panualaluusualle
+linkillä ja tuomaripolku INSTALL.md:n mukaan.
+
 **Seuraavaksi (Panun luvalla):** production-deploy + jakolinkki INSTALL.md:hen, puhdas asennus Free-sivustolle
 panualaluusua (ilman Rovoa, vain UI) tuomaripolun testiksi, eval-rivi 8 toisella käyttäjällä, video ja Devpost-tekstit.
 Ilman lupaa jatkettavissa: arkkitehtuurikuvat (`arkkitehtuuri/`), Devpost-luonnokset, slice 6 (validointi julkisella datalla).
