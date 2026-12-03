@@ -5,6 +5,7 @@ import {
   chainLinks, planSampleSteps, statusCategoryFor, stepTickets, ticketIssueFields, ticketWorklog, type SampleSet, type SampleStep, type SampleTicket,
 } from '../core/sampleData';
 import { guarded, must, ServiceError, type Env, type JiraProject, type Outcome } from './ports';
+import { wasReopened } from '../core/mining';
 
 export interface SampleTargetRole {
   role: string;
@@ -37,19 +38,24 @@ function checkTargets(set: SampleSet, raw: unknown): SampleTargetRole[] {
   });
 }
 
-type Existing = { key: string; category: string; links: string[] };
+type Existing = { key: string; category: string; links: string[]; reopened: boolean };
 
-async function summaries(env: Env, projectKey: string): Promise<Map<string, Existing>> {
+async function summaries(env: Env, projectKey: string, withHistory = false): Promise<Map<string, Existing>> {
   const out = new Map<string, Existing>();
+  const cats = withHistory ? ((await env.jira.statusCategories()).body ?? {}) : {};
   let token: string | undefined;
   for (let i = 0; i < 10; i++) {
-    const page = must(await env.jira.search(`project = "${projectKey}" ORDER BY key ASC`, ['summary', 'status', 'issuelinks'], 100, token), `Reading Jira project ${projectKey}`);
+    const page = must(
+      await env.jira.search(`project = "${projectKey}" ORDER BY key ASC`, ['summary', 'status', 'issuelinks'], 100, token, withHistory ? 'changelog' : undefined),
+      `Reading Jira project ${projectKey}`,
+    );
     // Compare summaries in code: JQL `summary ~` is fuzzy (caused duplicates in Fifteen Days).
     for (const i of page.issues)
       out.set(i.fields.summary ?? '', {
         key: i.key,
         category: i.fields.status?.statusCategory?.key ?? '',
         links: (i.fields.issuelinks ?? []).map((l) => l.outwardIssue?.key ?? l.inwardIssue?.key ?? '').filter(Boolean),
+        reopened: withHistory && wasReopened(i, cats),
       });
     token = page.nextPageToken;
     if (page.isLast || !token) break;
@@ -112,10 +118,13 @@ async function moveTo(env: Env, key: string, current: string, t: SampleTicket): 
   return moveToCategory(env, key, want);
 }
 
-/** Rework: close, reopen, close again, so the status history shows the ticket came back. Only for new tickets. */
-async function closeWithRework(env: Env, key: string): Promise<void> {
-  if (!(await moveToCategory(env, key, 'done'))) return;
-  if (!(await moveToCategory(env, key, 'indeterminate'))) return;
+/**
+ * Rework: close, reopen, close again, so the status history shows the ticket came back. Reopens to "in progress" when
+ * the workflow has it, else to "to do" (seen live: business task tracking goes Done → Reopen → To Do).
+ */
+async function closeWithRework(env: Env, key: string, current = 'new'): Promise<void> {
+  if (current !== 'done' && !(await moveToCategory(env, key, 'done'))) return;
+  if (!(await moveToCategory(env, key, 'indeterminate')) && !(await moveToCategory(env, key, 'new'))) return;
   await moveToCategory(env, key, 'done');
 }
 
@@ -175,14 +184,18 @@ export async function runSampleStep(env: Env, set: SampleSet, targets: unknown, 
       const step = stepTickets(set, id);
       if (!step) throw new ServiceError(`Unknown sample step: ${id}`);
       const target = t.find((x) => x.role === step.role)!;
-      const have = await summaries(env, target.key);
+      const have = await summaries(env, target.key, true);
       const types = must(await env.jira.issueTypes(target.key), `Reading Jira project ${target.key}`);
       const type = types.find((x) => (x.untranslatedName ?? x.name) === ISSUE_TYPE) ?? types.find((x) => (x.hierarchyLevel ?? 0) === 0);
       if (!type) throw new ServiceError(`Project ${target.key} has no suitable issue type.`);
       for (const ticket of step.tickets) {
         const found = have.get(ticket.summary);
         if (found) {
-          if (await moveTo(env, found.key, found.category, ticket)) res.completed.push(found.key);
+          // Re-runs repair what an earlier run could not do: the status and the rework history.
+          if (ticket.reopened && !found.reopened) {
+            await closeWithRework(env, found.key, found.category);
+            res.completed.push(found.key);
+          } else if (await moveTo(env, found.key, found.category, ticket)) res.completed.push(found.key);
           else res.skipped++;
           continue;
         }

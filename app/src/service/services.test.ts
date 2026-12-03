@@ -59,6 +59,24 @@ describe('sample data service', () => {
     expect(w.issues).toHaveLength(set.tickets.length);
     expect(w.calls.filter((c) => c.startsWith('link ')).length).toBe(46); // no duplicate links
   });
+  it('makes rework history in a To Do → Done → Reopen workflow and repairs it on a re-run', async () => {
+    const w = memoryWorld();
+    const env = memoryEnv(w, businessPack);
+    // Like the live business template: no in-progress status.
+    const doneOrNew = async () => ({ status: 200, body: { transitions: [{ id: '11', to: { statusCategory: { key: 'new' } } }, { id: '31', to: { statusCategory: { key: 'done' } } }] } });
+    const plan = await samplePlan(env, set, targets);
+    if (!plan.ok) throw new Error(plan.error);
+    // First run with a workflow that cannot reopen at all (as before the fix): no rework history.
+    env.jira.transitions = async () => ({ status: 200, body: { transitions: [{ id: '31', to: { statusCategory: { key: 'done' } } }] } });
+    for (const st of plan.value.steps) await runSampleStep(env, set, targets, st.id, 'a');
+    const reopenedNow = () => w.issues.filter((i) => (i.changelog?.histories ?? []).some((h) => h.items?.some((x) => x.from === '5' && x.to !== '5'))).length;
+    expect(reopenedNow()).toBe(0);
+    env.jira.transitions = doneOrNew;
+    for (const st of plan.value.steps) await runSampleStep(env, set, targets, st.id, 'a');
+    expect(reopenedNow()).toBe(set.tickets.filter((x) => x.reopened).length);
+    for (const st of plan.value.steps) await runSampleStep(env, set, targets, st.id, 'a');
+    expect(reopenedNow()).toBe(set.tickets.filter((x) => x.reopened).length); // not repeated
+  });
   it('explains when the person cannot create projects', async () => {
     const w = memoryWorld({ canCreateProjects: false });
     const env = memoryEnv(w, businessPack);

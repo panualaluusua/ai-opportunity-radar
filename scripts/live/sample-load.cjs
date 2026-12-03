@@ -5,7 +5,10 @@ const { open, app } = require('./cdp.cjs');
   const out = process.argv[2] || '.';
   const { browser, page } = await open();
   const f = await app(page);
+  await f.waitForSelector('.sample table, .stats', { timeout: 90000 });
+  if (!(await f.locator('.sample').count())) await f.getByRole('button', { name: 'Sample data…' }).click();
   await f.waitForSelector('.sample table', { timeout: 90000 });
+  const hadCards = (await f.locator('.stats').count()) > 0;
   const tags = await f.locator('.sample td .tag').allInnerTexts();
   console.log('targets', tags.join(', '));
   const keys = await f.locator('.sample td input').evaluateAll((xs) => xs.map((x) => x.value));
@@ -34,7 +37,8 @@ const { open, app } = require('./cdp.cjs');
   console.log('sample loaded in', Math.round((Date.now() - t0) / 1000), 's');
   for (let i = 0; i < 60; i++) {
     await page.waitForTimeout(5000);
-    if (await f.locator('.stats').count()) break;
+    const busy = await f.locator('.banner.progress').count();
+    if (await f.locator('.stats').count() && !busy && (!hadCards || i > 2)) break;
     const st = await f.locator('.banner').allInnerTexts();
     console.log('mining', st.join(' | ').slice(0, 200));
   }
