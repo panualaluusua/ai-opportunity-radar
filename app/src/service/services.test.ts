@@ -20,8 +20,10 @@ import { PORTFOLIO_TITLE } from '../core/pages';
 const set = buildBrightwaterSet();
 const targets = set.roles.map((r) => ({ role: r.role, key: r.defaultKey, name: r.name }));
 
+const sampleProjects = () => set.roles.map((r, i) => ({ id: String(10000 + i), key: r.defaultKey, name: r.name }));
+
 async function loaded() {
-  const w = memoryWorld();
+  const w = memoryWorld({ projects: sampleProjects() });
   const env = memoryEnv(w, businessPack);
   const plan = await samplePlan(env, set, targets);
   if (!plan.ok) throw new Error(plan.error);
@@ -33,15 +35,14 @@ async function loaded() {
 }
 
 describe('sample data service', () => {
-  it('plans project creation and ticket steps, then loads everything once', async () => {
-    const w = memoryWorld();
+  it('plans ticket and link steps into existing projects, then loads everything once', async () => {
+    const w = memoryWorld({ projects: sampleProjects() });
     const env = memoryEnv(w, businessPack);
     const t = await sampleTargets(env, set);
     expect(t.ok && t.value.roles.map((r) => r.defaultKey)).toEqual(['BWIT', 'BWHR', 'BWFIN', 'BWPRC', 'BWSAL']);
     const plan = await samplePlan(env, set, targets);
     expect(plan.ok).toBe(true);
     if (!plan.ok) return;
-    expect(plan.value.steps.filter((s) => 'createProject' in s)).toHaveLength(5);
     expect(plan.value.steps.filter((s) => s.id.startsWith('links:')).map((s) => s.id)).toEqual(['links:0', 'links:1', 'links:2', 'links:3']);
     expect(plan.value.ticketsToCreate).toBe(set.tickets.length);
     expect(w.issues).toHaveLength(0); // planning writes nothing
@@ -60,7 +61,7 @@ describe('sample data service', () => {
     expect(w.calls.filter((c) => c.startsWith('link ')).length).toBe(46); // no duplicate links
   });
   it('makes rework history in a To Do → Done → Reopen workflow and repairs it on a re-run', async () => {
-    const w = memoryWorld();
+    const w = memoryWorld({ projects: sampleProjects() });
     const env = memoryEnv(w, businessPack);
     // Like the live business template: no in-progress status.
     const doneOrNew = async () => ({ status: 200, body: { transitions: [{ id: '11', to: { statusCategory: { key: 'new' } } }, { id: '31', to: { statusCategory: { key: 'done' } } }] } });
@@ -77,12 +78,13 @@ describe('sample data service', () => {
     for (const st of plan.value.steps) await runSampleStep(env, set, targets, st.id, 'a');
     expect(reopenedNow()).toBe(set.tickets.filter((x) => x.reopened).length); // not repeated
   });
-  it('explains when the person cannot create projects', async () => {
-    const w = memoryWorld({ canCreateProjects: false });
+  it('asks the person to create missing projects first and writes nothing', async () => {
+    const w = memoryWorld({ projects: sampleProjects().slice(0, 3) });
     const env = memoryEnv(w, businessPack);
-    const r = await runSampleStep(env, set, targets, 'project:it', 'acc-1');
+    const r = await samplePlan(env, set, targets);
     expect(r.ok).toBe(false);
-    expect(!r.ok && r.error).toMatch(/cannot create project BWIT/);
+    expect(!r.ok && r.error).toMatch(/Create these 2 Jira projects first.*BWPRC.*BWSAL/);
+    expect(w.issues).toHaveLength(0);
   });
   it('rejects bad keys and duplicate projects', async () => {
     const env = memoryEnv(memoryWorld(), businessPack);

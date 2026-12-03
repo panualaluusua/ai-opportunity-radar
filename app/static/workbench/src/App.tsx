@@ -222,7 +222,7 @@ function RunStatus({ run }: { run: MiningRun }) {
 // ---- sample data -------------------------------------------------------------------------------------------------
 
 type Targets = { setName: string; tickets: number; roles: Array<{ role: string; defaultKey: string; name: string; count: number }>; projects: Array<{ key: string; name: string }> };
-type Plan = { setName: string; roles: Array<{ role: string; key: string; name: string; exists: boolean }>; steps: Array<{ id: string; label: string; tickets?: number[]; existing?: number; createProject?: true }>; ticketsToCreate: number };
+type Plan = { setName: string; roles: Array<{ role: string; key: string; name: string; exists: boolean }>; steps: Array<{ id: string; label: string; tickets?: number[]; existing?: number }>; ticketsToCreate: number };
 
 function SampleSetup({ onDone, onCancel }: { onDone: (keys: string[]) => void; onCancel?: () => void }) {
   const [t, setT] = useState<Targets | null>(null);
@@ -231,13 +231,19 @@ function SampleSetup({ onDone, onCancel }: { onDone: (keys: string[]) => void; o
   const [done, setDone] = useState(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => {
-    call<Outcome<Targets>>('sampleTargets').then((r) => {
-      if (!r.ok) return setErr(r.error);
-      setT(r.value);
-      setKeys(Object.fromEntries(r.value.roles.map((x) => [x.role, x.defaultKey])));
-    });
+  const [site, setSite] = useState('');
+  const loadTargets = useCallback(async (keepKeys: boolean) => {
+    setErr(null);
+    const r = await call<Outcome<Targets>>('sampleTargets');
+    if (!r.ok) return setErr(r.error);
+    setT(r.value);
+    if (!keepKeys) setKeys(Object.fromEntries(r.value.roles.map((x) => [x.role, x.defaultKey])));
   }, []);
+  useEffect(() => {
+    void loadTargets(false);
+    call<string>('siteUrl').then(setSite).catch(() => undefined);
+  }, [loadTargets]);
+  const missing = t ? t.roles.filter((r) => !t.projects.some((p) => p.key === keys[r.role])) : [];
   const targets = () => t!.roles.map((r) => ({ role: r.role, key: keys[r.role], name: `${r.name} (sample)` }));
   async function review() {
     setBusy(true);
@@ -283,14 +289,25 @@ function SampleSetup({ onDone, onCancel }: { onDone: (keys: string[]) => void; o
                   <td>{r.count}</td>
                   <td>
                     <input className="short" value={keys[r.role] ?? ''} aria-label={`Project key for ${r.name}`} onChange={(e) => setKeys({ ...keys, [r.role]: e.target.value.toUpperCase() })} />
-                    {t.projects.some((p) => p.key === keys[r.role]) ? <span className="tag">existing</span> : <span className="tag after">will be created</span>}
+                    {t.projects.some((p) => p.key === keys[r.role]) ? <span className="tag ready">ready</span> : <span className="tag rework">create it in Jira first</span>}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {missing.length > 0 && (
+            <div className="banner warn">
+              <strong>Step 1: create {missing.length === 1 ? 'this project' : `these ${missing.length} projects`} in Jira.</strong> Apps cannot create Jira
+              projects for you. In Jira choose Projects &gt; Create project, any business or software template, with the key shown:{' '}
+              {missing.map((r) => `${keys[r.role]} (${r.name})`).join(', ')}. Or type the key of an empty project you already have.
+              <div className="row">
+                {site && <button onClick={() => open(`${site.replace(/\/$/, '')}/jira/projects`)}>Open Jira projects</button>}
+                <button onClick={() => loadTargets(true)}>Check again</button>
+              </div>
+            </div>
+          )}
           <div className="row">
-            <button className="primary" disabled={busy} onClick={review}>Review what will be created</button>
+            <button className="primary" disabled={busy || missing.length > 0} onClick={review}>Review what will be created</button>
             {onCancel && <button onClick={onCancel}>Cancel</button>}
           </div>
         </>
@@ -298,12 +315,12 @@ function SampleSetup({ onDone, onCancel }: { onDone: (keys: string[]) => void; o
       {plan && (
         <div className="confirm">
           <p>
-            <strong>This writes to your Jira as you:</strong> {plan.steps.filter((s) => s.createProject).length} new project(s) and {plan.ticketsToCreate} tickets with
+            <strong>This writes to your Jira as you:</strong> {plan.ticketsToCreate} tickets with
             logged time. Tickets already there are not created again. Every ticket says it is synthetic.
           </p>
           <ul className="small">
             {plan.roles.map((r) => (
-              <li key={r.role}>{r.key} {r.exists ? '(existing project)' : `– new project "${r.name}"`}</li>
+              <li key={r.role}>{r.key}</li>
             ))}
           </ul>
           <div className="meter" aria-label="Progress"><span style={{ width: `${(100 * done) / plan.steps.length}%` }} /></div>

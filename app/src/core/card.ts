@@ -147,7 +147,7 @@ export function evidenceScore(i: {
   const fit: ScoreFactor = {
     points: Math.round(35 * (0.6 * i.solutionFit + 0.4 * coh)),
     max: 35,
-    detail: `Solution type "${i.solutionLabel}" (fit ${Math.round(i.solutionFit * 100)} %) and how alike the tickets are (${Math.round(coh * 100)} % of the similarity needed for full points).`,
+    detail: `Solution type "${i.solutionLabel}" suits this work ${Math.round(i.solutionFit * 100)} % (taxonomy pack). The tickets are alike enough for ${Math.round(coh * 100)} % of the full similarity points.`,
   };
   const reachP = Math.min(1, (i.projects - 1) / 2);
   // Spread: many requesting teams, or tickets linked across teams (one hand-off per two tickets gives full points).

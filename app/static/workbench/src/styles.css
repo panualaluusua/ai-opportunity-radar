@@ -192,3 +192,4 @@ details summary { cursor: pointer; color: var(--muted); margin: 8px 0; }
 .cross-item { grid-template-columns: minmax(200px, 360px) 1fr; }
 .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(480px, 100vw); z-index: 10; padding: 8px; }
 .drawer .detail { height: 100%; max-height: none; margin: 0; box-shadow: var(--ds-shadow-overlay, 0 8px 24px rgba(9,30,66,.25)); }
+.tag.ready { background: var(--ok-bg); color: var(--ok); }

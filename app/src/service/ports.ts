@@ -41,8 +41,6 @@ export interface JiraPort {
   addWorklog(issueKey: string, body: { started: string; timeSpentSeconds: number }): Promise<HttpResult<unknown>>;
   transitions(issueKey: string): Promise<HttpResult<{ transitions: Array<{ id: string; to?: { statusCategory?: { key?: string } } }> }>>;
   transition(issueKey: string, transitionId: string): Promise<HttpResult<unknown>>;
-  /** Creates a business project led by the current user (needs Jira admin rights). */
-  createProject(key: string, name: string): Promise<HttpResult<{ id: number | string; key: string }>>;
 }
 
 export interface SpaceInfo {

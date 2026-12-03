@@ -9,7 +9,10 @@ import { buildBrightwaterSet } from '../../../src/packs/sample/brightwater';
 import { businessPack } from '../../../src/packs/business';
 
 const set = buildBrightwaterSet();
-const world = memoryWorld({ projects: [{ id: '1', key: 'OPS', name: 'Operations (existing)' }] });
+// The person has created the five (empty) sample projects; apps cannot create Jira projects.
+const world = memoryWorld({
+  projects: [{ id: '1', key: 'OPS', name: 'Operations (existing)' }, ...set.roles.map((r, i) => ({ id: String(100 + i), key: r.defaultKey, name: `${r.name} (sample)` }))],
+});
 const env = memoryEnv(world, businessPack, {
   queue: {
     async push(body) {

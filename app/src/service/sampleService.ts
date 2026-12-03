@@ -17,7 +17,7 @@ export interface SampleTargetRole {
 export interface SamplePlan {
   setName: string;
   roles: Array<SampleTargetRole & { exists: boolean }>;
-  steps: Array<SampleStep | { id: string; role: string; label: string; createProject: true } | { id: string; label: string; links: number }>;
+  steps: Array<SampleStep | { id: string; label: string; links: number }>;
   ticketsToCreate: number;
 }
 
@@ -79,10 +79,16 @@ export async function samplePlan(env: Env, set: SampleSet, targets: unknown): Pr
     const t = checkTargets(set, targets);
     if (new Set(t.map((x) => x.key)).size !== t.length) throw new ServiceError('Use a different project for each team.');
     const existing = new Set((await projects(env)).map((p) => p.key));
+    // Forge apps cannot create Jira projects as the user (seen live 3 Dec 2026), so the person creates them first.
+    const missing = t.filter((x) => !existing.has(x.key));
+    if (missing.length)
+      throw new ServiceError(
+        `Create ${missing.length === 1 ? 'this Jira project' : `these ${missing.length} Jira projects`} first (Projects > Create project, any business or software template): ` +
+          missing.map((x) => `${x.key} "${x.name}"`).join(', ') + '. Then press "Check again".',
+      );
     const have: Record<string, string[]> = {};
     for (const x of t) if (existing.has(x.key)) have[x.role] = [...(await summaries(env, x.key)).keys()];
     const steps = [
-      ...t.filter((x) => !existing.has(x.key)).map((x) => ({ id: `project:${x.role}`, role: x.role, label: `Create Jira project ${x.key} "${x.name}"`, createProject: true as const })),
       ...planSampleSteps(set, have),
       ...linkSteps(set),
     ];
@@ -141,7 +147,6 @@ export async function runSampleStep(env: Env, set: SampleSet, targets: unknown, 
     const t = checkTargets(set, targets);
     const id = String(stepId ?? '');
     const res: SampleStepResult = { step: id, created: [], completed: [], skipped: 0 };
-    const pm = id.match(/^project:([a-z]+)$/);
     const lm = id.match(/^links:(\d+)$/);
     if (lm) {
       const part = chainLinks(set).slice(Number(lm[1]) * LINK_STEP, (Number(lm[1]) + 1) * LINK_STEP);
@@ -169,17 +174,6 @@ export async function runSampleStep(env: Env, set: SampleSet, targets: unknown, 
         must(await env.jira.linkIssues(ka, kb), `Linking ${ka} and ${kb}`);
         res.created.push(`${ka}>${kb}`);
       }
-    } else if (pm) {
-      const target = t.find((x) => x.role === pm[1]);
-      if (!target) throw new ServiceError(`Unknown sample step: ${id}`);
-      if ((await projects(env)).some((p) => p.key === target.key)) {
-        res.skipped = 1;
-        return res;
-      }
-      const r = await env.jira.createProject(target.key, target.name);
-      if (r.status === 401 || r.status === 403) throw new ServiceError(`The app cannot create project ${target.key} for you. Create it in Jira (Projects > Create project, any business or software template, key ${target.key}), then press Review again.`);
-      must(r, `Creating project ${target.key}`);
-      res.created.push(target.key);
     } else {
       const step = stepTickets(set, id);
       if (!step) throw new ServiceError(`Unknown sample step: ${id}`);

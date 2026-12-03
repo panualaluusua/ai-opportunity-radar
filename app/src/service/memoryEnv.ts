@@ -16,13 +16,12 @@ export interface MemoryWorld {
   queued: Array<Record<string, unknown>>;
   audit: AuditEvent[];
   calls: string[];
-  canCreateProjects: boolean;
 }
 
 export function memoryWorld(partial: Partial<MemoryWorld> = {}): MemoryWorld {
   return {
     projects: [], issues: [], worklogs: [], pages: [], spaces: [{ id: '1001', key: 'RAD', name: 'Radar demo', homepageId: '1' }],
-    kv: new Map(), queued: [], audit: [], calls: [], canCreateProjects: true, ...partial,
+    kv: new Map(), queued: [], audit: [], calls: [], ...partial,
   };
 }
 
@@ -113,11 +112,6 @@ export function memoryJira(w: MemoryWorld): JiraPort {
       i.fields.status = { id: to, statusCategory: { key: cat } };
       ((i.changelog ??= {}).histories ??= []).push({ items: [{ field: 'status', from, to }] });
       return { status: 204, body: null };
-    },
-    async createProject(key, name) {
-      if (!w.canCreateProjects) return { status: 403, body: null };
-      w.projects.push({ id: String(10000 + w.projects.length), key, name });
-      return { status: 201, body: { id: 10000 + w.projects.length, key } };
     },
   };
 }
