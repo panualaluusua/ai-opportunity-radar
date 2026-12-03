@@ -42,7 +42,7 @@ Reusable code and docs from Fifteen Days: `reference/fifteen-days/` (copies; ada
 - Credentials: `FORGE_EMAIL`, `FORGE_API_TOKEN` in `.env` (gitignored); load with `. .\load-env.ps1`. Never print them.
 - Sites: Rovo demo site `one-atlas-qtdv.atlassian.net` (shared with Fifteen Days; use its own Jira projects/space);
   Free judge-path test site `panualaluusua.atlassian.net`.
-- Never deploy production without asking Panu. Never push to a public remote without asking (unfinished competition idea).
+- Repo is public since 3 Dec 2026: github.com/panualaluusua/ai-opportunity-radar (needed for the privacy policy and judges). Never commit secrets. Never deploy production without asking Panu.
 
 ## Language
 
