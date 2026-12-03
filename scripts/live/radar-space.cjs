@@ -5,7 +5,7 @@ const { chromium } = require(PW);
 const pageId = process.argv[2];
 (async () => {
   const b = await chromium.connectOverCDP('http://127.0.0.1:9333');
-  const p = b.contexts()[0].pages().find((x) => x.url().includes('one-atlas-qtdv'));
+  const p = b.contexts()[0].pages().find((x) => x.url().includes(process.env.RADAR_SITE || 'one-atlas-qtdv'));
   const out = await p.evaluate(async (pageId) => {
     const H = { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Atlassian-Token': 'no-check' };
     const res = {};

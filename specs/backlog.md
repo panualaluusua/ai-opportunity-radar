@@ -52,6 +52,8 @@ Jira required + Confluence optional.
       possible on a Free site (passed on the demo site).
 
 ## Backlog (not now)
+- Sample ledger (`sample:<project>:<index>` in storage) skips a ticket the person later deleted; add "Reset sample
+  ledger" if judges ever need to reload into a recreated project with the same key.
 - Synthetic data: a ticket's summary and text pick slot values (job title, app) independently, so they can disagree
   (the Rovo agent noticed). Reuse the summary's values in the text (changes the generated set: reload needed).
 - Rovo explain: fit detail is paraphrased loosely ("100 % similarity"); reword the fit detail in `views.ts`.

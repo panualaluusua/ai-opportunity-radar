@@ -22,6 +22,14 @@ Livenä opittua (korjattu ja dokumentoitu koodiin):
 "Check again"), turhat scopet pois (development 3.0.0, asennus päivitetty, ei uutta suostumusta), Rovo-eval 4–6 läpi
 (rivi 8 vaatii toisen käyttäjän), `INSTALL.md`-luonnos (asennuslinkki tulee production-deployn jälkeen).
 
+**3.12. klo 14.15 – tuomaripolku testattu Free-sivustolla panualaluusua (production 2.3.0, ilman Rovoa):**
+asennus → Allow access → 5 projektia → esimerkkidata (410 s) → louhinta → 12 korttia → provisiokortti (39 tikettiä,
+13 tapausta, 41 % uudelleenavattu) → pisteytys + hyväksyntä → pilot brief + executive summary tilaan AIRADAR.
+Kuvat: `docs/screenshots/free/`. Löydökset ja korjaukset: hitaalla sivustolla vaihe ylitti 25 s → vaiheet pysähtyvät
+14 s:ssa ja jatkuvat; Jira-haun viive teki 5 tuplatikettiä → luodut avaimet kirjataan nyt Forge Storageen.
+Free-sivustolle jäi 5 tuplaa (BWPRC-29/39/49/62, BWSAL-7): poisto vaatii Jira-oikeuden, jota Panun tunnuksella ei
+ollut (403). Ne vain muuttavat Free-sivuston lukuja hieman (386 tikettiä).
+
 **3.12. klo 13.30:** repo julkinen (https://github.com/panualaluusua/ai-opportunity-radar, haara master), jakaminen
 päällä ("Sharing with anyone", Jira + Confluence), asennuslinkki `INSTALL.md`:ssä, Devpost-luonnoksessa vain
 YouTube-URL puuttuu. Free-sivusto panualaluusua: production asennettu; tuomaripolun testi odottaa Panun Allow access
