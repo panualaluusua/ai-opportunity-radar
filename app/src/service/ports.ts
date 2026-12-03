@@ -55,6 +55,8 @@ export interface SpaceInfo {
 export interface ConfluencePort {
   listSpaces(): Promise<HttpResult<{ results: SpaceInfo[] }>>;
   getSpace(spaceId: string): Promise<HttpResult<SpaceInfo>>;
+  /** Whether a page with this id is still current (deleted or trashed pages are not). */
+  pageExists(pageId: string): Promise<boolean>;
   findPage(spaceId: string, title: string): Promise<HttpResult<{ id: string; version: number } | null>>;
   createPage(spaceId: string, parentId: string | null, title: string, storage: string): Promise<HttpResult<{ id: string }>>;
   updatePage(pageId: string, title: string, storage: string, version: number, message: string): Promise<HttpResult<{ id: string }>>;

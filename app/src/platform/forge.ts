@@ -115,6 +115,12 @@ export const forgeConfluence: ConfluencePort = {
   async getSpace(spaceId) {
     return result<SpaceInfo>(await confluenceReq(route`/wiki/api/v2/spaces/${spaceId}`));
   },
+  async pageExists(pageId) {
+    const r = await confluenceReq(route`/wiki/api/v2/pages/${pageId}`);
+    if (r.status >= 400) return false;
+    const body = (await r.json()) as { status?: string };
+    return body.status === 'current';
+  },
   async findPage(spaceId, title) {
     const r = await result<PageList>(await confluenceReq(route`/wiki/api/v2/spaces/${spaceId}/pages?status=current&title=${title}`));
     if (!r.body) return { status: r.status, body: null };

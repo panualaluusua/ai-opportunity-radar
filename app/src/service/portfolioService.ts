@@ -114,7 +114,8 @@ export async function createPilotBrief(env: Env, cardId: unknown, spaceId: unkno
     const c = await card(env, cardId);
     if (c.human.status !== 'approved') throw new ServiceError('Only cards a person approved for a pilot get a pilot brief. Score and approve the card first.');
     const title = briefTitle(c);
-    if (c.human.pilotBriefPageId) return { pageId: c.human.pilotBriefPageId, title, created: false };
+    // A brief someone deleted is created again (in the space the person chooses now).
+    if (c.human.pilotBriefPageId && (await cf.pageExists(c.human.pilotBriefPageId))) return { pageId: c.human.pilotBriefPageId, title, created: false };
     const sid = checkSpace(spaceId ?? (await env.store.get<string>('portfolio:space')));
     const space = must(await cf.getSpace(sid), 'Reading the Confluence space');
     const parent = await cf.findPage(sid, PORTFOLIO_TITLE);

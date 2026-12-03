@@ -453,11 +453,9 @@ function CardDetail({ card, onChange, onClose, onError, onNotice }: {
   useEffect(() => {
     if (card.human.status !== 'approved') return;
     call<string>('siteUrl').then(setSite).catch(() => undefined);
-    if (card.human.pilotBriefPageId) return;
     call<Outcome<Array<{ id: string; key: string; name: string }>>>('spaces').then((r) => {
       if (!r.ok) return;
       setSpaces(r.value);
-      setSpace((s) => s || r.value[0]?.id || '');
     });
   }, [card.human.status, card.human.pilotBriefPageId]);
   const pageUrl = (id: string) => `${site.replace(/\/$/, '')}/wiki/pages/viewpage.action?pageId=${id}`;
@@ -538,6 +536,7 @@ function CardDetail({ card, onChange, onClose, onError, onNotice }: {
             {card.human.status === 'approved' && !card.human.pilotBriefPageId && (
               <>
                 <select aria-label="Confluence space for the pilot brief" value={space} onChange={(e) => setSpace(e.target.value)}>
+                  <option value="">Choose a space…</option>
                   {spaces.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.key})</option>)}
                 </select>
                 <button className="primary" disabled={busy || !space} onClick={brief}>Create pilot brief</button>
@@ -545,7 +544,17 @@ function CardDetail({ card, onChange, onClose, onError, onNotice }: {
             )}
             {!card.human.pilotBriefPageId && <button disabled={busy} onClick={() => act('decide', { status: 'proposed' })}>Back to proposed</button>}
             {card.human.pilotBriefPageId && card.human.status === 'approved' && (
-              <span className="small ok">Pilot brief created: {site ? <Link href={pageUrl(card.human.pilotBriefPageId)}>open in Confluence</Link> : 'in Confluence'}</span>
+              <>
+                <span className="small ok">Pilot brief created: {site ? <Link href={pageUrl(card.human.pilotBriefPageId)}>open in Confluence</Link> : 'in Confluence'}</span>
+                <details className="small">
+                  <summary>Deleted the page?</summary>
+                  <select aria-label="Confluence space for a new pilot brief" value={space} onChange={(e) => setSpace(e.target.value)}>
+                    <option value="">Choose a space…</option>
+                    {spaces.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.key})</option>)}
+                  </select>{' '}
+                  <button disabled={busy || !space} onClick={brief}>Create it again</button>
+                </details>
+              </>
             )}
           </>
         )}
@@ -564,7 +573,6 @@ function Publish({ cards, onError, onNotice, onPublished }: { cards: IdeaCard[];
     call<Outcome<Array<{ id: string; key: string; name: string }>>>('spaces').then((r) => {
       if (!r.ok) return onError(r.error);
       setSpaces(r.value);
-      if (r.value[0]) setSpace(r.value[0].id);
     });
   }, [onError]);
   async function publish() {
@@ -589,6 +597,7 @@ function Publish({ cards, onError, onNotice, onPublished }: { cards: IdeaCard[];
         <label>
           Space{' '}
           <select value={space} onChange={(e) => setSpace(e.target.value)} disabled={!spaces?.length}>
+            <option value="">Choose a space…</option>
             {spaces?.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.key})</option>)}
           </select>
         </label>

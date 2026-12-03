@@ -132,6 +132,9 @@ export function memoryConfluence(w: MemoryWorld): ConfluencePort {
       const s = w.spaces.find((x) => x.id === id);
       return s ? { status: 200, body: clone(s) } : { status: 404, body: null };
     },
+    async pageExists(id) {
+      return w.pages.some((x) => x.id === id);
+    },
     async findPage(spaceId, title) {
       const p = w.pages.find((x) => x.spaceId === spaceId && x.title === title);
       return { status: 200, body: p ? { id: p.id, version: p.version } : null };

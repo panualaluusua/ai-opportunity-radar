@@ -163,6 +163,10 @@ describe('mining → portfolio → pilot brief', () => {
     expect(page?.parentId).toBe(pub.ok ? pub.value.pageId : '');
     const again = await createPilotBrief(env, card.id, '1001', 'acc-2');
     expect(again.ok && again.value.created).toBe(false);
+    // Deleted by someone: created again.
+    w.pages = w.pages.filter((p) => p.id !== (brief.ok ? brief.value.pageId : ''));
+    const third = await createPilotBrief(env, card.id, '1001', 'acc-2');
+    expect(third.ok && third.value.created).toBe(true);
     expect(w.audit.map((a) => a.action)).toEqual(expect.arrayContaining(['score', 'decide', 'publish', 'pilot-brief']));
   });
 
