@@ -56,6 +56,8 @@ export interface IdeaCard {
   id: string;
   runId: string;
   kind: { id: string; label: string };
+  /** Generic name for leadership, from the phrase most of the card's requests use (e.g. "Purchase order"). */
+  name: string;
   /** The most typical request in the group, as written by a requester. */
   typicalRequest: string;
   solution: { id: string; label: string; description: string; reason: string };
@@ -161,6 +163,34 @@ export function evidenceScore(i: {
   return { score: volume.points + fit.points + reach.points, volume, fit, reach };
 }
 
+/**
+ * A generic card name: the core phrase (two words, either order) that most of the card's summaries contain, so the
+ * name reads like the requests ("Purchase order", "Employment certificate"). Null when no phrase is shared enough.
+ */
+export function cardName(coreTerms: string[], summaries: string[]): string | null {
+  const low = summaries.map((s) => ' ' + s.toLowerCase().replace(/[^a-z0-9äöåüéèáíóúãõç ]+/g, ' ').replace(/\s+/g, ' ') + ' ');
+  const uni = coreTerms.filter((t) => !t.includes(' ')).slice(0, 4);
+  const cands = new Set(coreTerms.filter((t) => t.includes(' ')));
+  for (const a of uni) for (const b of uni) if (a !== b) cands.add(`${a} ${b}`);
+  let best = '';
+  let bestN = 0;
+  for (const c of cands) {
+    const n = low.filter((s) => s.includes(` ${c} `)).length;
+    if (n > bestN || (n === bestN && c.length > best.length)) [best, bestN] = [c, n];
+  }
+  // A phrase most requests share makes a good name; otherwise null (the caller uses the typical request).
+  if (!best || bestN < 0.3 * summaries.length) return null;
+  const name = best;
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/** The phrase name, else the typical request without ID-like tokens ("deal D-4627" → "deal"). */
+export function genericTitle(phrase: string | null, typical: string): string {
+  if (phrase) return phrase;
+  const t = typical.replace(/\s*[#:]?\s*\b[A-Z]*-?\d[\w-]*\b/g, '').replace(/\s+([:,.])/g, '$1').replace(/[\s:–-]+$/, '').trim();
+  return t || typical;
+}
+
 /** Hand-offs, cases and rework, counted from the tickets' own links and status history. */
 export function flowOf(tickets: MinedTicket[]): IdeaCard['flow'] {
   const byKey = new Map(tickets.map((t) => [t.key, t]));
@@ -256,12 +286,14 @@ export function buildCard(
     }
   }
   const perMonth = group.length / months;
+  const core = coreTerms(group, vecs, pack.core.share).slice(0, 6).map((x) => ({ term: display(x.term), share: Math.round(x.share * 100) / 100 }));
   const flow = flowOf(tickets);
   const automationPotential = Math.round(100 * (0.6 * sol.fit + 0.4 * Math.min(1, coh / 0.35)));
   return {
     id: `card-${k.id}-${central[0].id}`,
     runId,
     kind: { id: k.id, label: k.label },
+    name: genericTitle(cardName(core.map((x) => x.term), tickets.map((t) => t.summary.replace(/(\s*\([^)]*\))+\s*$/, ''))), typical),
     typicalRequest: typical,
     solution: { id: sol.id, label: sol.label, description: sol.description, reason: k.reason },
     level: levelFor(pack, projects.length, teams.length, sol.id),
@@ -278,7 +310,7 @@ export function buildCard(
     }),
     ticketKeys: [...group].sort(),
     terms: topTerms(group, vecs, 8).map(display),
-    core: coreTerms(group, vecs, pack.core.share).slice(0, 6).map((x) => ({ term: display(x.term), share: Math.round(x.share * 100) / 100 })),
+    core,
     cohesion: Math.round(coh * 1000) / 1000,
     evidence: evidenceScore({
       tickets: group.length, share: group.length / totalTickets, perMonth, solutionFit: sol.fit, solutionLabel: sol.label, cohesion: coh,

@@ -49,7 +49,7 @@ describe('human layer', () => {
     renameCard(c, '  PO-less invoices ', 'a', AT);
     expect(cardTitle(c)).toBe('PO-less invoices');
     renameCard(c, '', 'a', AT);
-    expect(cardTitle(c)).toContain(c.typicalRequest);
+    expect(cardTitle(c)).toBe(c.name);
   });
 });
 

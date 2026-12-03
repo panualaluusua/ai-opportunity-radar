@@ -1,7 +1,7 @@
 // Mining pipeline (slice 2), pure: Jira issue JSON → MinedTicket → groups → idea cards. The Forge layer only fetches
 // pages of issues and stores results; everything that decides what a card says lives here and is unit-tested.
 import { agglomerate, coreTerms, tfidf } from './cluster';
-import { buildCard, type IdeaCard, type MinedTicket } from './card';
+import { buildCard, cardName, genericTitle, type IdeaCard, type MinedTicket } from './card';
 import type { TaxonomyPack } from './pack';
 import { features, surfaceForms } from './text';
 
@@ -135,7 +135,12 @@ export function mine(runId: string, tickets: MinedTicket[], pack: TaxonomyPack):
   const kept = groups.filter((g) => g.length >= pack.minCardSize && distinctiveCore(g).length >= pack.core.minTerms);
   const display = surfaceForms(tickets.map((t) => `${t.summary} ${t.text}`), pack.synonyms);
   const cards = kept
-    .map((g) => buildCard(runId, g, byKey, vecs, tickets.length, pack, display))
+    .map((g) => {
+      const c = buildCard(runId, g, byKey, vecs, tickets.length, pack, display);
+      // Name only from the distinctive core words, never from boilerplate spread over the queue.
+      c.name = genericTitle(cardName(distinctiveCore(g).map((x) => display(x.term)), g.map((k) => byKey.get(k)!.summary.replace(/(\s*\([^)]*\))+\s*$/, ''))), c.typicalRequest);
+      return c;
+    })
     .sort((a, b) => b.evidence.score - a.evidence.score || b.volume.tickets - a.volume.tickets);
   const grouped = cards.reduce((n, c) => n + c.volume.tickets, 0);
   return { cards, ticketsRead: tickets.length, ungrouped: tickets.length - grouped };

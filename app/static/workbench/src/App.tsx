@@ -366,7 +366,7 @@ function CrossSilo({ cards, onOpen }: { cards: IdeaCard[]; onOpen: (id: string) 
         <button key={c.id} className="cross-item" onClick={() => onOpen(c.id)}>
           <SiloPath card={c} />
           <span>
-            <strong>{c.volume.tickets} tickets</strong> like “{c.typicalRequest}” pass through {c.projects.length} teams
+            <strong>{c.volume.tickets} tickets</strong> about “{cardTitle(c)}” pass through {c.projects.length} teams
             {c.flow.chains ? ` (${c.flow.chains} cases, ${c.flow.handoffs} linked hand-offs)` : ''}
             {c.flow.reworkTickets ? <>; <strong className="rework-text">{Math.round(c.flow.reworkShare * 100)} % were reopened</strong></> : ''}
             {c.effort ? `; ${c.effort.hoursPerMonth} h logged a month` : ''}.
@@ -407,7 +407,7 @@ function CardGrid({ cards, selected, onSelect }: { cards: IdeaCard[]; selected: 
               <Score value={c.evidence.score} />
               <div>
                 <div className="kind">{c.kind.label}</div>
-                <h4>{c.human.title ?? c.typicalRequest}</h4>
+                <h4>{cardTitle(c)}</h4>
               </div>
             </div>
             <div className="badges">

@@ -55,7 +55,9 @@ Jira required + Confluence optional.
 - Sample ledger (`sample:<project>:<index>` in storage) skips a ticket the person later deleted; add "Reset sample
   ledger" if judges ever need to reload into a recreated project with the same key.
 - Synthetic data: a ticket's summary and text pick slot values (job title, app) independently, so they can disagree
-  (the Rovo agent noticed). Reuse the summary's values in the text (changes the generated set: reload needed).
+  (the Rovo agent noticed). Tried 3 Dec 2026 (same random sequence, text reuses the summary's values): the set then
+  mines into 15 cards instead of 12 and the new-starter pattern splits in two. Reverted: the demo story and every
+  number in the video depend on the current set; revisit only with a full re-check of cards and docs.
 - Rovo explain: fit detail is paraphrased loosely ("100 % similarity"); reword the fit detail in `views.ts`.
 - Pilot brief / summary titles use the kind label + one ticket summary (e.g. "deal D-4627"); a generic title per kind
   would read better for leadership (Rovo could suggest one; person renames today).

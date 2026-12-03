@@ -72,4 +72,4 @@ export const QUADRANT_LABEL: Record<Quadrant, string> = {
   unscored: 'Waiting for scoring',
 };
 
-export const cardTitle = (c: IdeaCard) => c.human.title ?? `${c.kind.label}: ${c.typicalRequest}`;
+export const cardTitle = (c: IdeaCard) => c.human.title ?? c.name ?? `${c.kind.label}: ${c.typicalRequest}`;
