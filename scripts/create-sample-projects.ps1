@@ -1,7 +1,9 @@
-# Creates the five Brightwater sample projects on one-atlas-qtdv via REST (approved by Panu 3 Dec 2026).
+# Creates the five Brightwater sample projects on a site via REST (approved by Panu 3 Dec 2026).
+# Usage: .\scripts\create-sample-projects.ps1 [-Site panualaluusua.atlassian.net]
 # Uses FORGE_EMAIL / FORGE_API_TOKEN from the environment; never prints them. Skips keys that already exist.
+param([string]$Site = 'one-atlas-qtdv.atlassian.net')
 $ErrorActionPreference = 'Stop'
-$site = 'https://one-atlas-qtdv.atlassian.net'
+$site = "https://$Site"
 $pair = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("$($env:FORGE_EMAIL):$($env:FORGE_API_TOKEN)"))
 $h = @{ Authorization = "Basic $pair"; Accept = 'application/json' }
 $me = Invoke-RestMethod -Uri "$site/rest/api/3/myself" -Headers $h
