@@ -19,15 +19,7 @@ Triage agents help with one ticket at a time. We wanted the opposite view: look 
 - **Forge** app: a Custom UI Jira global page (React + Vite), a `rovo:agent` with five actions (start mining is a `TRIGGER`, the pilot brief a `CREATE` that asks to confirm), an **async events** consumer for grouping, and **Forge Storage** for cards, decisions and the audit trail.
 - Jira and Confluence REST APIs, always **as the user** (`api.asUser()`): search with token paging, changelog with status categories (never status names), issue links and worklogs.
 - **Deterministic, explainable grouping, no LLM and no external servers**: TF-IDF over ticket text (unigrams and bigrams), cosine similarity and average-linkage clustering, plus a *shared core* rule: a card needs at least two key terms used by most of its tickets, and those terms must be concentrated in the card. Rovo does the language work on demand.
-- The **Evidence Score** is the sum of three explained parts:
-
-$$
-S = \underbrace{V}_{\le 40} + \underbrace{F}_{\le 35} + \underbrace{R}_{\le 25},
-\qquad
-R = 15\cdot\min\!\left(1,\tfrac{p-1}{2}\right) + 10\cdot\max\!\left(s,\ \tfrac{2h}{n}\right)
-$$
-
-  where $V$ is volume, $F$ is fit for the suggested solution type, $p$ the number of handling projects, $s$ the spread of work across teams, $h$ linked hand-offs and $n$ tickets on the card. The commission card scores $40 + 30 + 25 = 95$.
+- The **Evidence Score** (0–100) adds up three explained parts, each shown on the card: **volume** (up to 40 points: how many tickets), **fit** (up to 35: how well the work suits the suggested solution) and **cross-team reach** (up to 25: how many teams handle it and how often it is handed between them). The commission card scores 40 + 30 + 25 = **95**.
 - Kinds of work, solution types and levels live in a swappable **taxonomy pack**, so core code never hard-codes them.
 - A fictional company (381 tickets in five projects, 12 planted patterns including two three-team chains) is loaded by a **"Try it with sample data"** button, step by step and idempotent. Tests prove the miner recovers all 12 patterns and makes no card from noise (50 unit and service tests).
 
