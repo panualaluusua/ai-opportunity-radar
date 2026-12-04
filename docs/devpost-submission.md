@@ -68,7 +68,7 @@ incidents. Atlassian teams had nothing like it, and business teams (HR, finance,
 - Kinds of work, solution types and levels live in a swappable **taxonomy pack**.
 - A synthetic company (381 tickets, 12 planted patterns incl. two three-team chains) loaded by a "Try it with sample
   data" button, step by step and idempotent. Tests prove the miner recovers all 12 patterns and makes no card from
-  noise (46 unit and service tests).
+  noise (50 unit and service tests).
 
 ### Challenges we ran into
 
