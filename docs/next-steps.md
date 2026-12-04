@@ -10,7 +10,7 @@ Updated 3 Dec 2026 (evening). Read this first in a new session. Deadline: **Tue 
   `node record.mjs <name>`. Script: `docs/demo-script.md` (draft 2).
 - Demo site state after the takes: commission card approved, pilot brief + executive summary in AIRADAR. A retake of
   the approve step needs fresh state (Start over + remine, or new project keys).
-- Left for Panu: upload to YouTube (public or unlisted), add the link and the .srt, then the Devpost submission.
+- Video on YouTube: https://youtu.be/DyvJ6a2ObuQ (4 Dec). Panu is filling in the Devpost form from docs/devpost-submission.md.
 
 ## Tila 3.12. klo 7.20 (suomeksi)
 **Toimii livenä one-atlas-qtdv:llä (development 2.10.0):** esimerkkidata apin kautta (5 BW-projektia, 381 tikettiä,
