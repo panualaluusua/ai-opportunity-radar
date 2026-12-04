@@ -36,8 +36,8 @@ Apps for Business Teams
 
 Every company is asked "where should we use AI first?" Most answer it in a workshop, with guesses. Yet the answer is
 already written down in the tickets business teams handle every day: the same requests, again and again, handed from
-team to team and reopened when something was missing. ServiceNow customers get an "AI agent advisor" that mines their
-incidents. Atlassian teams had nothing like it, and business teams (HR, finance, procurement, sales) least of all.
+team to team and reopened when something was missing. Atlassian teams had no advisor that mines this work, and business
+teams (HR, finance, procurement, sales) least of all.
 
 ### What it does
 

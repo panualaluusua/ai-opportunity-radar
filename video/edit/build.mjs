@@ -61,10 +61,10 @@ const scenes = [
     [S("s1.mp4"), 91.5, 100.6, 3],
     [S("s1.mp4"), 100.6, 106.0, 1, [[0.2, 5, "Mined, and ready to score."]]],
   ] },
-  { name: "close", kind: "anim", pieces: [[A("close.mp4"), 0, 18.5, 1]], design: 16.0, real: 20.4, baked: [
+  { name: "close", kind: "anim", pieces: [[A("close.mp4"), 0, 16.0, 1]], design: 16.0, baked: [
     [300, "Real AI impact doesn't come from building more agents."],
     [3600, "It comes from finding and scoring the right work first."],
-    [7000, "ServiceNow has an AI agent advisor. Now Atlassian teams have one too."],
+    [7000, "Now Atlassian teams have an AI agent advisor of their own."],
     [10600, "Stop guessing. Build what moves work forward."], [16000, null]] },
 ];
 

@@ -73,7 +73,7 @@ at most 10–12 words, keep them off buttons and menus, and keep them clear of t
 ## 3:20–3:30 Close (motion graphics)
 - Visual: the Opportunity Matrix fades to the line "Stop guessing. Build what moves work forward."
 - VO: "Real AI impact doesn't come from building more agents. It comes from finding and scoring the right work first.
-  ServiceNow has an AI agent advisor. Now Atlassian teams have one too. Stop guessing. Build what moves work forward."
+  Now Atlassian teams have an AI agent advisor of their own. Stop guessing. Build what moves work forward."
 
 ## Checklist before recording
 - Account language English; demo site loaded and mined; commission card **not yet approved** at the start of 1:45.

@@ -4,7 +4,7 @@ Second Atlassian Codegeist 2026 submission (category: Apps for Business Teams; d
 
 A Forge app that mines an organisation's Jira tickets for recurring kinds of work and turns them into **AI idea cards**
 in a Confluence **AI idea portfolio**, each with its evidence (volume, teams, example tickets), waiting for a person to
-score them. Pitch: ServiceNow customers have an AI Agent Advisor; Atlassian customers do not.
+score them. Pitch: an AI agent advisor for Atlassian teams.
 
 | Path | What |
 |---|---|
